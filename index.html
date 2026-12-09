@@ -125,7 +125,13 @@ function render() {
   var xs = document.querySelectorAll('.seg .x');
   for (var k = 0; k < xs.length; k++) xs[k].innerText = segs[k].x;
   $('cnt').textContent = segs.length ? '(' + segs.length + ' ช่วง)' : '';
-  window.scrollTo(0, document.body.scrollHeight);
+}
+function addRow(i) {
+  var near = (window.innerHeight + window.scrollY) >= document.body.scrollHeight - 160;
+  var d = document.createElement('div'); d.className = 'seg';
+  d.innerHTML = '<span class="t">' + mmss(segs[i].t) + '</span><div class="x" contenteditable="true" data-i="' + i + '" oninput="segs[this.dataset.i].x=this.innerText"></div><button class="d" onclick="delSeg(' + i + ')" title="ลบ">×</button>';
+  d.querySelector('.x').innerText = segs[i].x; $('segs').appendChild(d); $('cnt').textContent = '(' + segs.length + ' ช่วง)';
+  if (near) $('interim').scrollIntoView({ block: 'nearest' });
 }
 function delSeg(i) { segs.splice(i, 1); render(); }
 function addManual() { segs.push({ t: now(), x: '' }); render(); }
@@ -137,7 +143,7 @@ function build() {
     var interim = '';
     for (var i = e.resultIndex; i < e.results.length; i++) {
       var r = e.results[i];
-      if (r.isFinal) { var tx = r[0].transcript.trim(); if (tx) { segs.push({ t: now(), x: tx }); render(); } }
+      if (r.isFinal) { var tx = r[0].transcript.trim(); if (tx) { segs.push({ t: now(), x: tx }); addRow(segs.length - 1); } }
       else interim += r[0].transcript;
     }
     $('interim').textContent = interim;
