@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บันทึกการประชุม (ถอดเสียงภาษาไทย)</title>
+<style>
+:root{--g:#1f5a45;--gd:#12342a;--bg:#f4f7f5;--line:#d6e2dc;--red:#c62828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1b2a24;font:16px/1.55 "Sarabun","Leelawadee UI",Tahoma,system-ui,sans-serif}
+header{background:var(--g);color:#fff;padding:10px 16px;font-weight:700;font-size:18px}
+main{max-width:860px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#4b6358;margin:6px 0 2px}
+input,textarea,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--g);color:#fff;font-weight:600;cursor:pointer}
+button.sec{background:#e3ece7;color:var(--gd)} button.rec{background:var(--red)} button:disabled{opacity:.5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#big{font-size:18px;padding:14px 22px}
+.dot{width:12px;height:12px;border-radius:50%;background:#aaa;display:inline-block;margin-right:6px}
+.dot.on{background:var(--red);animation:b 1s infinite}@keyframes b{50%{opacity:.25}}
+.seg{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.seg .t{flex:none;color:#6a8478;font-size:13px;width:48px;padding-top:3px}
+.seg .x{flex:1;outline:none;border-radius:6px;padding:2px 4px}.seg .x:focus{background:#f0f7f3}
+.seg .d{flex:none;background:none;color:#b00;padding:0 6px;font-size:18px}
+#interim{color:#7a8f85;font-style:italic;padding:6px 0 6px 56px;min-height:24px}
+.small{font-size:13px;color:#5d7469}
+.warn{background:#fff3d6;border:1px solid #f0cf85;color:#5a4300;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.mt{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mt a{flex:1;color:var(--g);font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<header>🎙️ บันทึกการประชุม — ถอดเสียงภาษาไทยเป็นข้อความ</header>
+<main>
+<div id="unsup" class="warn" style="display:none">เบราว์เซอร์นี้ไม่รองรับการถอดเสียง — ให้เปิดด้วย <b>Safari (ไอแพด/ไอโฟน)</b> หรือ <b>Chrome/Edge</b> และต้องเปิดผ่านที่อยู่ https</div>
+<div class="warn small">ความเป็นส่วนตัว: เสียงถูกส่งไปให้บริการถอดเสียงของเบราว์เซอร์ (Safari = Apple, Chrome = Google) ไม่ควรพูดชื่อ/ข้อมูลผู้ป่วยที่ระบุตัวตนได้ · ข้อความที่บันทึกเก็บในเครื่องนี้เท่านั้น (ไม่เก็บไฟล์เสียง)</div>
+
+<div class="card">
+  <label>ชื่อการประชุม</label><input id="title" placeholder="เช่น ประชุมประจำเดือนธันวาคม">
+  <div class="row"><div><label>วันที่</label><input id="date" type="date"></div><div><label>สถานที่</label><input id="place" placeholder="เช่น ห้องประชุม รพ.สต."></div></div>
+  <label>ผู้เข้าร่วม</label><input id="people" placeholder="พิมพ์ชื่อคั่นด้วยจุลภาค">
+</div>
+
+<div class="card">
+  <div class="bar">
+    <button id="big" onclick="toggle()">● เริ่มบันทึก</button>
+    <span><span id="dot" class="dot"></span><span id="st">พร้อม</span> · <span id="clock">00:00</span></span>
+  </div>
+  <div class="small" style="margin-top:6px">กดเริ่มแล้ววางเครื่องใกล้ผู้พูด · หน้าจอจะไม่ดับระหว่างบันทึก · เบราว์เซอร์อาจหยุดฟังเองเวลาเงียบนาน ระบบจะเริ่มฟังใหม่ให้อัตโนมัติ</div>
+</div>
+
+<div class="card">
+  <div class="bar" style="justify-content:space-between"><b>ข้อความที่ถอดได้ <span class="small" id="cnt"></span></b>
+    <span class="bar"><button class="sec" onclick="addManual()">+ เพิ่มบรรทัด</button></span></div>
+  <div id="segs"></div>
+  <div id="interim"></div>
+</div>
+
+<div class="card">
+  <div class="bar">
+    <button onclick="saveMeeting()">💾 บันทึกการประชุมนี้</button>
+    <button class="sec" onclick="downloadTxt()">⬇ ดาวน์โหลด .txt</button>
+    <button class="sec" onclick="copyAll()">📋 คัดลอกทั้งหมด</button>
+    <button class="sec" onclick="newMeeting()">เริ่มการประชุมใหม่</button>
+  </div>
+  <div class="small" style="margin-top:6px">อยากได้สรุปประเด็น/งานที่ต้องทำ/รายงานการประชุม: กด "คัดลอกทั้งหมด" แล้ววางให้ Claude สรุปได้เลย</div>
+</div>
+
+<div class="card"><b>การประชุมที่บันทึกไว้ในเครื่องนี้</b><div id="list" style="margin-top:6px"></div></div>
+</main>
+<script>
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var rec = null, recording = false, startMs = 0, elapsedBefore = 0, timer = null, segs = [], wake = null, curId = null;
+var $ = function (i) { return document.getElementById(i); };
+if (!SR) { $('unsup').style.display = 'block'; $('big').disabled = true; }
+$('date').value = new Date().toISOString().slice(0, 10);
+
+function mmss(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+function now() { return elapsedBefore + (recording ? (Date.now() - startMs) / 1000 : 0); }
+function tick() { $('clock').textContent = mmss(now()); }
+
+function render() {
+  var h = '';
+  segs.forEach(function (g, i) {
+    h += '<div class="seg"><span class="t">' + mmss(g.t) + '</span><div class="x" contenteditable="true" data-i="' + i + '" oninput="segs[this.dataset.i].x=this.innerText"></div><button class="d" onclick="delSeg(' + i + ')" title="ลบ">×</button></div>';
+  });
+  $('segs').innerHTML = h;
+  var xs = document.querySelectorAll('.seg .x');
+  for (var k = 0; k < xs.length; k++) xs[k].innerText = segs[k].x;
+  $('cnt').textContent = segs.length ? '(' + segs.length + ' ช่วง)' : '';
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function delSeg(i) { segs.splice(i, 1); render(); }
+function addManual() { segs.push({ t: now(), x: '' }); render(); }
+
+function build() {
+  rec = new SR();
+  rec.lang = 'th-TH'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = function (e) {
+    var interim = '';
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      var r = e.results[i];
+      if (r.isFinal) { var tx = r[0].transcript.trim(); if (tx) { segs.push({ t: now(), x: tx }); render(); } }
+      else interim += r[0].transcript;
+    }
+    $('interim').textContent = interim;
+  };
+  rec.onerror = function (e) {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stop(); $('st').textContent = 'ไม่ได้รับอนุญาตใช้ไมค์ — เปิดสิทธิ์ไมค์ในเบราว์เซอร์แล้วลองใหม่'; }
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') { $('st').textContent = 'ขัดข้อง: ' + e.error + ' (พยายามต่อใหม่)'; }
+  };
+  rec.onend = function () { $('interim').textContent = ''; if (recording) { try { rec.start(); } catch (x) { setTimeout(function () { if (recording) try { rec.start(); } catch (y) {} }, 500); } } };
+}
+async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function toggle() { recording ? stop() : start(); }
+function start() {
+  if (!SR) return;
+  build(); recording = true; startMs = Date.now();
+  try { rec.start(); } catch (e) {}
+  $('big').textContent = '■ หยุดบันทึก'; $('big').className = 'rec'; $('dot').className = 'dot on'; $('st').textContent = 'กำลังฟัง…';
+  timer = setInterval(tick, 500); keepAwake();
+}
+function stop() {
+  if (recording) { elapsedBefore += (Date.now() - startMs) / 1000; }
+  recording = false; try { rec.stop(); } catch (e) {}
+  clearInterval(timer); tick(); $('big').textContent = '● เริ่มบันทึก'; $('big').className = ''; $('dot').className = 'dot'; $('st').textContent = 'หยุดแล้ว';
+  $('interim').textContent = ''; try { if (wake) wake.release(); } catch (e) {} wake = null;
+}
+document.addEventListener('visibilitychange', function () { if (recording && document.visibilityState === 'visible') keepAwake(); });
+
+function textAll() {
+  var o = 'การประชุม: ' + ($('title').value || '(ไม่ระบุชื่อ)') + '\nวันที่: ' + $('date').value + (($('place').value) ? '\nสถานที่: ' + $('place').value : '') +
+    (($('people').value) ? '\nผู้เข้าร่วม: ' + $('people').value : '') + '\n\n';
+  segs.forEach(function (g) { if (g.x.trim()) o += '[' + mmss(g.t) + '] ' + g.x.trim() + '\n'; });
+  return o;
+}
+function copyAll() { var t = textAll(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { alert('คัดลอกแล้ว'); }, function () { prompt('คัดลอกข้อความนี้', t); }); }
+function downloadTxt() {
+  var b = new Blob(['﻿' + textAll()], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'ประชุม ' + ($('title').value || $('date').value).replace(/[\\/:*?"<>|]/g, ' ') + '.txt'; a.click();
+}
+function all() { try { return JSON.parse(localStorage.getItem('meetings') || '[]'); } catch (e) { return []; } }
+function saveMeeting() {
+  var L = all(), m = { id: curId || String(Date.now()), title: $('title').value, date: $('date').value, place: $('place').value, people: $('people').value, segs: segs, sec: now(), saved: new Date().toISOString() };
+  curId = m.id; var f = false; L = L.map(function (x) { if (x.id === m.id) { f = true; return m; } return x; }); if (!f) L.unshift(m);
+  try { localStorage.setItem('meetings', JSON.stringify(L)); alert('บันทึกแล้ว'); } catch (e) { alert('บันทึกไม่ได้ (พื้นที่เต็มหรือปิดการเก็บข้อมูล) — ใช้ดาวน์โหลด .txt แทน'); }
+  list();
+}
+function list() {
+  var L = all(), h = '';
+  L.forEach(function (m) { h += '<div class="mt"><a onclick="openM(\'' + m.id + '\')">' + (m.title || '(ไม่ระบุชื่อ)').replace(/</g, '&lt;') + '</a><span class="small">' + m.date + ' · ' + m.segs.length + ' ช่วง</span><button class="sec" onclick="delM(\'' + m.id + '\')">ลบ</button></div>'; });
+  $('list').innerHTML = h || '<span class="small">ยังไม่มี</span>';
+}
+function openM(id) { if (recording) stop(); var m = all().filter(function (x) { return x.id === id; })[0]; if (!m) return; curId = m.id; $('title').value = m.title; $('date').value = m.date; $('place').value = m.place; $('people').value = m.people; segs = m.segs; elapsedBefore = m.sec || 0; tick(); render(); window.scrollTo(0, 0); }
+function delM(id) { if (!confirm('ลบการประชุมนี้ออกจากเครื่อง?')) return; localStorage.setItem('meetings', JSON.stringify(all().filter(function (x) { return x.id !== id; }))); list(); }
+function newMeeting() { if (recording) stop(); if (segs.length && !confirm('เริ่มการประชุมใหม่? (ข้อความที่ยังไม่ได้บันทึกจะหายไป)')) return; segs = []; curId = null; elapsedBefore = 0; $('title').value = ''; $('place').value = ''; $('people').value = ''; tick(); render(); }
+list(); render();
+</script>
+</body>
+</html>
