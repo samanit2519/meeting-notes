@@ -58,6 +58,7 @@ button.sec{background:#e3ece7;color:var(--gd)} button.rec{background:var(--red)}
     </select>
     <button class="sec" onclick="cutPart()">✂ ตัดท่อนตอนนี้</button>
   </div>
+  <label style="font-weight:400;margin-top:8px"><input type="checkbox" id="autodl" checked style="width:auto"> ดาวน์โหลดสำเนาเป็นไฟล์ .txt ให้เองทุกครั้งที่ตัดท่อนและตอนหยุดบันทึก (กันข้อความหาย)</label>
   <div class="small" style="margin-top:6px">กดเริ่มแล้ววางเครื่องใกล้ผู้พูด · หน้าจอจะไม่ดับระหว่างบันทึก · เบราว์เซอร์อาจหยุดฟังเองเวลาเงียบนาน ระบบจะเริ่มฟังใหม่ให้อัตโนมัติ</div>
 </div>
 
@@ -100,7 +101,8 @@ function cutPart() {
   if (segs.some(function (g) { return g.x.trim(); })) {
     var L = all(), id = String(Date.now());
     L.unshift({ id: id, title: ($('title').value || 'ประชุม') + ' (ท่อน ' + part + ')', date: $('date').value, place: $('place').value, people: $('people').value, segs: segs, sec: now(), saved: new Date().toISOString() });
-    try { localStorage.setItem('meetings', JSON.stringify(L)); } catch (e) { alert('เก็บท่อนที่ ' + part + ' ไม่ได้ — ดาวน์โหลด .txt ไว้ก่อน'); downloadTxt(); }
+    try { localStorage.setItem('meetings', JSON.stringify(L)); } catch (e) { alert('เก็บท่อนที่ ' + part + ' ไม่ได้ในเบราว์เซอร์ — ดาวน์โหลด .txt แทน'); if (!$('autodl').checked) downloadTxt(); }
+    if ($('autodl').checked) downloadTxt();
     list();
   }
   part++; $('part').textContent = part; segs = []; curId = null; elapsedBefore = 0; startMs = Date.now(); render(); tick();
@@ -151,6 +153,7 @@ function stop() {
   if (recording) { elapsedBefore += (Date.now() - startMs) / 1000; }
   recording = false; try { rec.stop(); } catch (e) {}
   clearInterval(timer); tick(); $('big').textContent = '● เริ่มบันทึก'; $('big').className = ''; $('dot').className = 'dot'; $('st').textContent = 'หยุดแล้ว';
+  if ($('autodl').checked && segs.some(function (g) { return g.x.trim(); })) downloadTxt();
   $('interim').textContent = ''; try { if (wake) wake.release(); } catch (e) {} wake = null;
 }
 document.addEventListener('visibilitychange', function () { if (recording && document.visibilityState === 'visible') keepAwake(); });
@@ -164,7 +167,7 @@ function textAll() {
 function copyAll() { var t = textAll(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { alert('คัดลอกแล้ว'); }, function () { prompt('คัดลอกข้อความนี้', t); }); }
 function downloadTxt() {
   var b = new Blob(['﻿' + textAll()], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(b); a.download = 'ประชุม ' + ($('title').value || $('date').value).replace(/[\\/:*?"<>|]/g, ' ') + '.txt'; a.click();
+  a.href = URL.createObjectURL(b); a.download = 'ประชุม ' + ($('title').value || $('date').value).replace(/[\\/:*?"<>|]/g, ' ') + ' ท่อน' + part + '.txt'; a.click();
 }
 function all() { try { return JSON.parse(localStorage.getItem('meetings') || '[]'); } catch (e) { return []; } }
 function saveMeeting() {
