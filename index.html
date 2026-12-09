@@ -47,7 +47,16 @@ button.sec{background:#e3ece7;color:var(--gd)} button.rec{background:var(--red)}
 <div class="card">
   <div class="bar">
     <button id="big" onclick="toggle()">● เริ่มบันทึก</button>
-    <span><span id="dot" class="dot"></span><span id="st">พร้อม</span> · <span id="clock">00:00</span></span>
+    <span><span id="dot" class="dot"></span><span id="st">พร้อม</span> · ท่อนที่ <b id="part">1</b> · <span id="clock">00:00</span><span id="left" class="small"></span></span>
+  </div>
+  <div class="bar" style="margin-top:8px">
+    <label style="margin:0">ตัดท่อน:</label>
+    <select id="cut" style="width:auto" onchange="tick()">
+      <option value="0">กดตัดเอง</option>
+      <option value="30" selected>อัตโนมัติทุก 30 นาที (แนะนำ)</option>
+      <option value="60">อัตโนมัติทุก 1 ชั่วโมง</option>
+    </select>
+    <button class="sec" onclick="cutPart()">✂ ตัดท่อนตอนนี้</button>
   </div>
   <div class="small" style="margin-top:6px">กดเริ่มแล้ววางเครื่องใกล้ผู้พูด · หน้าจอจะไม่ดับระหว่างบันทึก · เบราว์เซอร์อาจหยุดฟังเองเวลาเงียบนาน ระบบจะเริ่มฟังใหม่ให้อัตโนมัติ</div>
 </div>
@@ -80,7 +89,22 @@ $('date').value = new Date().toISOString().slice(0, 10);
 
 function mmss(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
 function now() { return elapsedBefore + (recording ? (Date.now() - startMs) / 1000 : 0); }
-function tick() { $('clock').textContent = mmss(now()); }
+function tick() {
+  var t = now(); $('clock').textContent = mmss(t);
+  var c = parseInt($('cut').value, 10) || 0;
+  $('left').textContent = (recording && c) ? ' · ตัดท่อนในอีก ' + mmss(Math.max(0, c * 60 - t)) : '';
+  if (recording && c && t >= c * 60) cutPart();
+}
+var part = 1;
+function cutPart() {
+  if (segs.some(function (g) { return g.x.trim(); })) {
+    var L = all(), id = String(Date.now());
+    L.unshift({ id: id, title: ($('title').value || 'ประชุม') + ' (ท่อน ' + part + ')', date: $('date').value, place: $('place').value, people: $('people').value, segs: segs, sec: now(), saved: new Date().toISOString() });
+    try { localStorage.setItem('meetings', JSON.stringify(L)); } catch (e) { alert('เก็บท่อนที่ ' + part + ' ไม่ได้ — ดาวน์โหลด .txt ไว้ก่อน'); downloadTxt(); }
+    list();
+  }
+  part++; $('part').textContent = part; segs = []; curId = null; elapsedBefore = 0; startMs = Date.now(); render(); tick();
+}
 
 function render() {
   var h = '';
@@ -132,7 +156,7 @@ function stop() {
 document.addEventListener('visibilitychange', function () { if (recording && document.visibilityState === 'visible') keepAwake(); });
 
 function textAll() {
-  var o = 'การประชุม: ' + ($('title').value || '(ไม่ระบุชื่อ)') + '\nวันที่: ' + $('date').value + (($('place').value) ? '\nสถานที่: ' + $('place').value : '') +
+  var o = 'การประชุม: ' + ($('title').value || '(ไม่ระบุชื่อ)') + (part > 1 ? ' (ท่อน ' + part + ')' : '') + '\nวันที่: ' + $('date').value + (($('place').value) ? '\nสถานที่: ' + $('place').value : '') +
     (($('people').value) ? '\nผู้เข้าร่วม: ' + $('people').value : '') + '\n\n';
   segs.forEach(function (g) { if (g.x.trim()) o += '[' + mmss(g.t) + '] ' + g.x.trim() + '\n'; });
   return o;
@@ -154,9 +178,9 @@ function list() {
   L.forEach(function (m) { h += '<div class="mt"><a onclick="openM(\'' + m.id + '\')">' + (m.title || '(ไม่ระบุชื่อ)').replace(/</g, '&lt;') + '</a><span class="small">' + m.date + ' · ' + m.segs.length + ' ช่วง</span><button class="sec" onclick="delM(\'' + m.id + '\')">ลบ</button></div>'; });
   $('list').innerHTML = h || '<span class="small">ยังไม่มี</span>';
 }
-function openM(id) { if (recording) stop(); var m = all().filter(function (x) { return x.id === id; })[0]; if (!m) return; curId = m.id; $('title').value = m.title; $('date').value = m.date; $('place').value = m.place; $('people').value = m.people; segs = m.segs; elapsedBefore = m.sec || 0; tick(); render(); window.scrollTo(0, 0); }
+function openM(id) { if (recording) stop(); var m = all().filter(function (x) { return x.id === id; })[0]; if (!m) return; curId = m.id; $('title').value = m.title; $('date').value = m.date; $('place').value = m.place; $('people').value = m.people; segs = m.segs; part = 1; $('part').textContent = 1; elapsedBefore = m.sec || 0; tick(); render(); window.scrollTo(0, 0); }
 function delM(id) { if (!confirm('ลบการประชุมนี้ออกจากเครื่อง?')) return; localStorage.setItem('meetings', JSON.stringify(all().filter(function (x) { return x.id !== id; }))); list(); }
-function newMeeting() { if (recording) stop(); if (segs.length && !confirm('เริ่มการประชุมใหม่? (ข้อความที่ยังไม่ได้บันทึกจะหายไป)')) return; segs = []; curId = null; elapsedBefore = 0; $('title').value = ''; $('place').value = ''; $('people').value = ''; tick(); render(); }
+function newMeeting() { part = 1; $('part').textContent = 1; if (recording) stop(); if (segs.length && !confirm('เริ่มการประชุมใหม่? (ข้อความที่ยังไม่ได้บันทึกจะหายไป)')) return; segs = []; curId = null; elapsedBefore = 0; $('title').value = ''; $('place').value = ''; $('people').value = ''; tick(); render(); }
 list(); render();
 </script>
 </body>
