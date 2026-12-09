@@ -104,7 +104,7 @@ function tick() {
   $('left').textContent = (recording && c) ? ' · ตัดท่อนในอีก ' + mmss(Math.max(0, c * 60 - t)) : '';
   if (recording && c && t >= c * 60) cutPart();
 }
-var part = 1;
+var part = 1, pending = '';
 function cutPart() {
   if (segs.some(function (g) { return g.x.trim(); })) {
     var L = all(), id = String(Date.now());
@@ -141,18 +141,20 @@ function build() {
   rec.lang = 'th-TH'; rec.continuous = true; rec.interimResults = true;
   rec.onresult = function (e) {
     var interim = '';
+    pending = '';
     for (var i = e.resultIndex; i < e.results.length; i++) {
       var r = e.results[i];
       if (r.isFinal) { var tx = r[0].transcript.trim(); if (tx) { segs.push({ t: now(), x: tx }); addRow(segs.length - 1); } }
       else interim += r[0].transcript;
     }
+    pending = interim;
     $('interim').textContent = interim;
   };
   rec.onerror = function (e) {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stop(); $('st').textContent = 'ไม่ได้รับอนุญาตใช้ไมค์ — เปิดสิทธิ์ไมค์ในเบราว์เซอร์แล้วลองใหม่'; }
     else if (e.error !== 'no-speech' && e.error !== 'aborted') { $('st').textContent = 'ขัดข้อง: ' + e.error + ' (พยายามต่อใหม่)'; }
   };
-  rec.onend = function () { $('interim').textContent = ''; if (recording) { try { rec.start(); } catch (x) { setTimeout(function () { if (recording) try { rec.start(); } catch (y) {} }, 500); } } };
+  rec.onend = function () { if (pending.trim()) { segs.push({ t: now(), x: pending.trim() }); addRow(segs.length - 1); } pending = ''; $('interim').textContent = ''; if (recording) { try { rec.start(); } catch (x) { setTimeout(function () { if (recording) try { rec.start(); } catch (y) {} }, 500); } } };
 }
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 function toggle() { recording ? stop() : start(); }
