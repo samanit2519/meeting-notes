@@ -35,7 +35,15 @@ button.sec{background:#e3ece7;color:var(--gd)} button.rec{background:var(--red)}
 <body>
 <header>🎙️ บันทึกการประชุม — ถอดเสียงภาษาไทยเป็นข้อความ</header>
 <main>
-<div id="unsup" class="warn" style="display:none">เบราว์เซอร์นี้ไม่รองรับการถอดเสียง — ให้เปิดด้วย <b>Safari (ไอแพด/ไอโฟน)</b> หรือ <b>Chrome/Edge</b> และต้องเปิดผ่านที่อยู่ https</div>
+<div id="unsup" class="warn" style="display:none">
+  <b>เบราว์เซอร์นี้ไม่เปิดให้เว็บถอดเสียงอัตโนมัติ</b> <span class="small" id="diag"></span>
+  <ol style="margin:6px 0 0 18px;padding:0">
+    <li>ไอแพด/ไอโฟนต้องเป็น iOS/iPadOS <b>14.5 ขึ้นไป</b> (ตั้งค่า → ทั่วไป → เกี่ยวกับ)</li>
+    <li>เปิด <b>การป้อนเสียง (Enable Dictation)</b>: ตั้งค่า → ทั่วไป → แป้นพิมพ์ → เปิด "เปิดใช้การป้อนด้วยเสียง"</li>
+    <li>ต้องเปิดลิงก์ใน <b>Safari โดยตรง</b> ไม่ใช่ลิงก์ที่เปิดจากในแอป LINE/Facebook/Chrome (ให้กดคัดลอกลิงก์ไปวางใน Safari)</li>
+    <li>ใช้ไม่ได้จริง ๆ: กด "+ เพิ่มบรรทัด" แล้วแตะในช่องข้อความ กดไมค์บนแป้นพิมพ์เพื่อพูดแทน (ตัดท่อน/ดาวน์โหลดยังใช้ได้)</li>
+  </ol>
+</div>
 <div class="warn small">ความเป็นส่วนตัว: เสียงถูกส่งไปให้บริการถอดเสียงของเบราว์เซอร์ (Safari = Apple, Chrome = Google) ไม่ควรพูดชื่อ/ข้อมูลผู้ป่วยที่ระบุตัวตนได้ · ข้อความที่บันทึกเก็บในเครื่องนี้เท่านั้น (ไม่เก็บไฟล์เสียง)</div>
 
 <div class="card">
@@ -85,7 +93,7 @@ button.sec{background:#e3ece7;color:var(--gd)} button.rec{background:var(--red)}
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var rec = null, recording = false, startMs = 0, elapsedBefore = 0, timer = null, segs = [], wake = null, curId = null;
 var $ = function (i) { return document.getElementById(i); };
-if (!SR) { $('unsup').style.display = 'block'; $('big').disabled = true; }
+if (!SR) { $('unsup').style.display = 'block'; $('big').disabled = true; $('diag').textContent = '(ตรวจพบ: ' + (navigator.userAgent.match(/(OS|Version)[ \/_][0-9._]+/) || ['ไม่ทราบรุ่น'])[0] + ' · ' + (/FBAN|FBAV|Line\/|Instagram|CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? 'ดูเหมือนเปิดจากแอปอื่น ไม่ใช่ Safari' : 'Safari/เบราว์เซอร์ทั่วไป') + ')'; }
 $('date').value = new Date().toISOString().slice(0, 10);
 
 function mmss(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
