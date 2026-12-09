@@ -57,6 +57,11 @@ button.sec{background:#e3ece7;color:var(--gd)} button.rec{background:var(--red)}
     <button id="big" onclick="toggle()">● เริ่มบันทึก</button>
     <span><span id="dot" class="dot"></span><span id="st">พร้อม</span> · ท่อนที่ <b id="part">1</b> · <span id="clock">00:00</span><span id="left" class="small"></span></span>
   </div>
+  <div id="meterBox" style="margin-top:8px">
+    <div style="background:#e5e5e5;border-radius:6px;height:12px;overflow:hidden"><div id="meter" style="height:12px;width:0;background:#2e8b57;transition:width .08s"></div></div>
+    <div class="small" id="meterTxt">ระดับเสียง: เปิดเมื่อกดเริ่มบันทึก (ถ้าแถบแทบไม่ขยับ = ไมค์ไกลเกินหรือเบาไป)</div>
+    <label style="font-weight:400;margin-top:4px"><input type="checkbox" id="meterOn" style="width:auto"> แสดงระดับเสียง (บน iPhone/iPad ถ้าเปิดแล้วถอดเสียงหยุด ให้ปิดช่องนี้)</label>
+  </div>
   <div class="bar" style="margin-top:8px">
     <label style="margin:0">ตัดท่อน:</label>
     <select id="cut" style="width:auto" onchange="tick()">
@@ -105,6 +110,24 @@ function tick() {
   if (recording && c && t >= c * 60) cutPart();
 }
 var part = 1, pending = '';
+var mStream = null, mCtx = null, mRaf = 0;
+$('meterOn').checked = !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function meterStart() {
+  if (!$('meterOn').checked || !navigator.mediaDevices) return;
+  try {
+    mStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+    mCtx = new (window.AudioContext || window.webkitAudioContext)(); var src = mCtx.createMediaStreamSource(mStream), an = mCtx.createAnalyser(); an.fftSize = 512; src.connect(an);
+    var buf = new Uint8Array(an.fftSize), peak = 0;
+    (function loop() {
+      an.getByteTimeDomainData(buf); var m = 0; for (var i = 0; i < buf.length; i++) { var v = Math.abs(buf[i] - 128) / 128; if (v > m) m = v; }
+      peak = Math.max(m, peak * 0.92); var w = Math.min(100, Math.round(peak * 160));
+      $('meter').style.width = w + '%'; $('meter').style.background = w > 85 ? '#c62828' : (w < 8 ? '#b0b0b0' : '#2e8b57');
+      $('meterTxt').textContent = w < 8 ? 'ระดับเสียง: เบามาก — ขยับไมค์ให้ใกล้ผู้พูด' : (w > 85 ? 'ระดับเสียง: ดังเกินไป — ถอยไมค์ออกเล็กน้อย' : 'ระดับเสียง: พอดี');
+      mRaf = requestAnimationFrame(loop);
+    })();
+  } catch (e) { $('meterTxt').textContent = 'แสดงระดับเสียงไม่ได้ (ไมค์ถูกใช้อยู่หรือไม่ได้รับอนุญาต) — การถอดเสียงยังทำงานตามปกติ'; }
+}
+function meterStop() { cancelAnimationFrame(mRaf); try { if (mStream) mStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} try { if (mCtx) mCtx.close(); } catch (e) {} mStream = mCtx = null; $('meter').style.width = '0'; }
 function cutPart() {
   if (segs.some(function (g) { return g.x.trim(); })) {
     var L = all(), id = String(Date.now());
@@ -163,12 +186,12 @@ function start() {
   build(); recording = true; startMs = Date.now();
   try { rec.start(); } catch (e) {}
   $('big').textContent = '■ หยุดบันทึก'; $('big').className = 'rec'; $('dot').className = 'dot on'; $('st').textContent = 'กำลังฟัง…';
-  timer = setInterval(tick, 500); keepAwake();
+  timer = setInterval(tick, 500); keepAwake(); meterStart();
 }
 function stop() {
   if (recording) { elapsedBefore += (Date.now() - startMs) / 1000; }
   recording = false; try { rec.stop(); } catch (e) {}
-  clearInterval(timer); tick(); $('big').textContent = '● เริ่มบันทึก'; $('big').className = ''; $('dot').className = 'dot'; $('st').textContent = 'หยุดแล้ว';
+  clearInterval(timer); meterStop(); tick(); $('big').textContent = '● เริ่มบันทึก'; $('big').className = ''; $('dot').className = 'dot'; $('st').textContent = 'หยุดแล้ว';
   if ($('autodl').checked && segs.some(function (g) { return g.x.trim(); })) downloadTxt();
   $('interim').textContent = ''; try { if (wake) wake.release(); } catch (e) {} wake = null;
 }
