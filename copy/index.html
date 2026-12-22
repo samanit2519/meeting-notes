@@ -36,13 +36,17 @@ ul{margin:6px 0;padding-left:20px}a{color:var(--pick)}
 <body>
 <main>
   <h1>1009 Studio</h1>
-  <p class="sub">พันเก้า สตูดิโอ · ก๊อปรูปจากการ์ด · รุ่น 5</p>
+  <p class="sub">พันเก้า สตูดิโอ · ก๊อปรูปจากการ์ด · รุ่น 6</p>
   <p id="nosup" class="bad" hidden>เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์</p>
   <div id="setup">
   <section>
     <h2>1. การ์ด</h2>
     <button id="src" class="main">เลือกการ์ดหรือโฟลเดอร์รูป</button>
     <p id="srcmsg" class="dim" role="status">เสียบการ์ดแล้วเลือกโฟลเดอร์ DCIM ในการ์ด โปรแกรมอ่านอย่างเดียว ไม่ลบและไม่แก้รูปในการ์ด</p>
+    <div id="kinds" hidden><p><b>เอาไฟล์แบบไหน</b></p>
+      <label class="day"><input type="checkbox" id="kp" checked><span><b>ภาพนิ่ง</b> <span class="dim" id="kpn"></span></span></label>
+      <label class="day"><input type="checkbox" id="kv" checked><span><b>วิดีโอ</b> <span class="dim" id="kvn"></span></span></label>
+      <p style="margin-top:14px"><b>เอาวันไหน</b></p></div>
     <div id="days"></div>
     <p id="daybtn" hidden><button id="all">เลือกทุกวัน</button> <button id="none">ไม่เลือกเลย</button></p>
   </section>
@@ -56,7 +60,7 @@ ul{margin:6px 0;padding-left:20px}a{color:var(--pick)}
     <div class="dest"><div><b>ดิสก์ลูกที่ 1</b><br><span id="d0" class="dim">ยังไม่ได้เลือก</span></div><button id="b0">เลือก</button><button id="x0" hidden>เอาออก</button></div>
     <div class="dest"><div><b>ดิสก์ลูกที่ 2</b><br><span id="d1" class="dim">ยังไม่ได้เลือก ควรเป็นคนละลูกกับที่ 1</span></div><button id="b1">เลือก</button><button id="x1" hidden>เอาออก</button></div>
     <div class="dest"><div><b>Google Drive</b><br><span id="d2" class="dim">ยังไม่ได้ล็อกอิน</span></div><button id="b2">ล็อกอิน Google</button><button id="x2" hidden>เอาออก</button></div>
-    <p id="modes" hidden><label><input type="radio" name="md" id="msmall" checked> อัปรูปย่อ ราว 2 MB ต่อรูป (เร็ว ไม่เปลืองที่)</label><br><label><input type="radio" name="md" id="mfull"> อัปไฟล์เต็ม</label></p>
+    <p id="modes" hidden><label><input type="radio" name="md" id="msmall" checked> อัปรูปย่อ ราว 2 MB ต่อรูป (เร็ว ไม่เปลืองที่)</label><br><label><input type="radio" name="md" id="mfull"> อัปไฟล์เต็ม (รวมวิดีโอด้วย ถ้าติ๊กวิดีโอไว้)</label></p>
     <div id="cid" hidden>
       <p class="warn">ต้องตั้งค่า Google ครั้งแรกก่อน วางรหัส Client ID ที่ลงท้ายด้วย .apps.googleusercontent.com</p>
       <input id="cidin" type="text" aria-label="Client ID"><div class="row"><button id="cidok">บันทึกรหัส</button></div>
@@ -86,6 +90,7 @@ const ROOT='1009 Studio สำรองรูป', SCOPE='https://www.googleapis
 const API='https://www.googleapis.com/drive/v3', UP='https://www.googleapis.com/upload/drive/v3/files';
 const $=id=>document.getElementById(id);
 const OKEXT=/\.(jpe?g|heic|heif|hif|png|tiff?|webp|nef|nrw|cr2|cr3|arw|raf|orf|rw2|dng|pef|srw|mov|mp4|m4v|avi|mxf|nev|mts|r3d|wav|xmp)$/i;
+const isVid=f=>/\.(mov|mp4|m4v|avi|mxf|nev|mts|r3d)$/i.test(f.name);
 const CH=8*1024*1024;
 let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
 let src=null,files=[],other=0,days=new Map(),dest=[null,null],drv=null,tok=null,running=false,stopped=false,wakeup=null;
@@ -155,7 +160,7 @@ window.receive=()=>false;
 async function pick(opt){try{return await showDirectoryPicker(opt)}catch(e){if(e.name!=='AbortError')alert('เปิดโฟลเดอร์ไม่ได้: '+e.message);return null}}
 $('src').onclick=async()=>{const h=await pick({id:'card',mode:'read'});if(h)await scan(h)};
 async function scan(h){
-  $('src').disabled=true;src=h;files=[];other=0;days=new Map();$('days').textContent='';$('daybtn').hidden=true;
+  $('src').disabled=true;src=h;files=[];other=0;days=new Map();$('days').textContent='';$('daybtn').hidden=$('kinds').hidden=true;
   try{
     const list=[];await walk(h,'',list);
     let n=0,next=0;
@@ -178,11 +183,12 @@ async function scan(h){
   $('src').disabled=false;upd();
 }
 function drawDays(){
-  $('days').textContent='';$('daybtn').hidden=days.size<2;
+  $('days').textContent='';$('daybtn').hidden=days.size<2;$('kinds').hidden=!files.length;
+  $('kpn').textContent=exts(files.filter(f=>!isVid(f)))||'ไม่มีในการ์ดนี้';$('kvn').textContent=exts(files.filter(isVid))||'ไม่มีในการ์ดนี้';
   for(const [k,d] of [...days].reverse()){
     const l=el('label',null,'day'),c=el('input'),s=el('span'),t=el('span',null,'th');c.type='checkbox';c.checked=d.on;
     c.onchange=()=>{d.on=c.checked;upd()};
-    s.append(el('b',new Date(d.list[0].time).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})),el('br'),el('span',`${d.list.length} ไฟล์ ${size(d.list.reduce((a,f)=>a+f.size,0))}`,'dim'));
+    s.append(el('b',new Date(d.list[0].time).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})),el('br'),el('span',tally(d.list),'dim'));
     l.append(c,s,t);$('days').append(l);thumbs(d,t);
   }
 }
@@ -197,7 +203,11 @@ $('all').onclick=()=>{for(const d of days.values())d.on=true;drawDays();upd()};
 $('none').onclick=()=>{for(const d of days.values())d.on=false;drawDays();upd()};
 
 /* ---------- ปลายทาง ---------- */
-const chosen=()=>[...days.values()].filter(d=>d.on).flatMap(d=>d.list);
+const want=f=>$(isVid(f)?'kv':'kp').checked;
+const chosen=()=>[...days.values()].filter(d=>d.on).flatMap(d=>d.list).filter(want);
+const tally=l=>{const v=l.filter(isVid),p=l.filter(f=>!isVid(f)),z=a=>size(a.reduce((x,f)=>x+f.size,0));return[p.length?`ภาพนิ่ง ${p.length} ไฟล์ ${z(p)}`:'',v.length?`วิดีโอ ${v.length} ไฟล์ ${z(v)}`:''].filter(Boolean).join(' · ')};
+function exts(l){const m={};for(const f of l){const e=f.name.split('.').pop().toUpperCase();m[e]=(m[e]||0)+1}return Object.entries(m).map(([e,n])=>`${e} ${n}`).join(', ')}
+for(const k of['kp','kv']){try{if(localStorage.getItem(k)==='0')$(k).checked=false}catch{}$(k).onchange=()=>{try{localStorage.setItem(k,$(k).checked?'1':'0')}catch{}upd()}}
 const nd=()=>dest.filter(Boolean).length+(drv?1:0);
 function folder(){
   const c=chosen(),j=$('job').value.replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().replace(/\.+$/,'');
@@ -212,7 +222,7 @@ function upd(){
   $('modes').hidden=!drv;
   const weak=drv&&small()&&dest.filter(Boolean).length<2;$('dmsg').hidden=n>=2&&!full&&!weak;$('dmsg').textContent=full?`Google Drive ที่ว่างไม่พอ ต้องใช้ ${size(gb)}`:weak&&n>1?'ต้นฉบับไฟล์เต็มจะอยู่ที่ดิสก์ลูกเดียว ใน Google Drive เป็นรูปย่อ':n===1?'เลือกไว้ที่เดียว ควรเลือกอีกที่ เผื่อดิสก์เสียหรือหาย':'เลือกอย่างน้อย 1 ที่ แนะนำ 2 ที่';
   $('go').disabled=!c.length||!n;$('go').textContent=c.length?`เริ่มก๊อป ${c.length} ไฟล์ ${size(b)}`:'เริ่มก๊อป';
-  $('gomsg').textContent=!files.length?'เลือกการ์ดก่อน':!c.length?'เลือกวันอย่างน้อย 1 วัน':!n?'เลือกปลายทางก่อน':'';
+  $('gomsg').textContent=!files.length?'เลือกการ์ดก่อน':!$('kp').checked&&!$('kv').checked?'ติ๊กภาพนิ่งหรือวิดีโออย่างน้อย 1 อย่าง':!c.length?'ไม่มีไฟล์ตามที่เลือก ลองติ๊กวันอื่นหรือชนิดอื่น':!n?'เลือกปลายทางก่อน':'';
 }
 $('job').oninput=$('msmall').onchange=$('mfull').onchange=upd;
 for(const i of[0,1]){
@@ -426,17 +436,17 @@ function finish(){
     if(o.err.size){const u=el('ul');[...o.err].slice(0,20).forEach(([f,w])=>u.append(el('li',`${f.path}: ${w}`)));if(o.err.size>20)u.append(el('li',`และอีก ${o.err.size-20} ไฟล์`));d.append(u)}
     R.append(d);
   }
-  const left=files.length-list.length,notes=[],skipG=g?list.length-g.list.length:0;
+  const got=new Set(list),left=files.filter(f=>!got.has(f)),notes=[],skipG=g?list.length-g.list.length:0;
   if(skipG)notes.push(`วิดีโอและ RAW ${skipG} ไฟล์ไม่ได้อัปขึ้น Drive เพราะเลือกแบบรูปย่อ`);
   if(full.length<2)notes.push(full.length?'ต้นฉบับไฟล์เต็มมีครบแค่ที่เดียว อย่าเพิ่งฟอร์แมตการ์ด':'ยังไม่มีที่ไหนเก็บต้นฉบับครบ ห้ามฟอร์แมตการ์ด');
-  if(left)notes.push(`การ์ดยังมีไฟล์ของวันอื่นอีก ${left} ไฟล์ที่ไม่ได้ก๊อป`);
+  if(left.length)notes.push(`ในการ์ดยังมีที่ไม่ได้ก๊อป: ${tally(left)} ถ้าฟอร์แมตการ์ดจะหายไป`);
   if(other)notes.push(`มีไฟล์ชนิดอื่น ${other} ไฟล์ที่โปรแกรมไม่ได้ก๊อป`);
   R.append(notes.length?el('p',notes.join(' · '),'warn'):el('p','ต้นฉบับครบ 2 ที่ขึ้นไป และครบทั้งการ์ดแล้ว ฟอร์แมตการ์ดในกล้องได้','good'));
 }
 $('stop').onclick=()=>{stopped=true;$('stop').disabled=true;$('stage').textContent='กำลังหยุดหลังไฟล์นี้';wakeup?.()};
 $('retry').onclick=work;
 document.querySelector('#after a').onclick=e=>{const o=job?.outs.find(o=>o.dir&&o.got.size);if(studio&&o){e.preventDefault();studio.go('photo',o.dir)}};
-$('again').onclick=()=>{job=null;src=null;files=[];days=new Map();$('days').textContent='';$('daybtn').hidden=true;$('job').value='';$('srcmsg').textContent='เสียบการ์ดใหม่แล้วเลือกโฟลเดอร์ DCIM';$('run').hidden=true;$('setup').hidden=false;upd()};
+$('again').onclick=()=>{job=null;src=null;files=[];days=new Map();$('days').textContent='';$('daybtn').hidden=$('kinds').hidden=true;$('job').value='';$('srcmsg').textContent='เสียบการ์ดใหม่แล้วเลือกโฟลเดอร์ DCIM';$('run').hidden=true;$('setup').hidden=false;upd()};
 addEventListener('beforeunload',e=>{if(running)e.preventDefault()});
 if(!window.showDirectoryPicker){$('nosup').hidden=false;$('setup').hidden=true}
 upd();
