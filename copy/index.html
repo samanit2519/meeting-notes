@@ -36,7 +36,7 @@ ul{margin:6px 0;padding-left:20px}a{color:var(--pick)}
 <body>
 <main>
   <h1>1009 Studio</h1>
-  <p class="sub">พันเก้า สตูดิโอ · ก๊อปรูปจากการ์ด · รุ่น 2</p>
+  <p class="sub">พันเก้า สตูดิโอ · ก๊อปรูปจากการ์ด · รุ่น 5</p>
   <p id="nosup" class="bad" hidden>เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์</p>
   <div id="setup">
   <section>
@@ -87,6 +87,7 @@ const API='https://www.googleapis.com/drive/v3', UP='https://www.googleapis.com/
 const $=id=>document.getElementById(id);
 const OKEXT=/\.(jpe?g|heic|heif|hif|png|tiff?|webp|nef|nrw|cr2|cr3|arw|raf|orf|rw2|dng|pef|srw|mov|mp4|m4v|avi|mxf|nev|mts|r3d|wav|xmp)$/i;
 const CH=8*1024*1024;
+let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
 let src=null,files=[],other=0,days=new Map(),dest=[null,null],drv=null,tok=null,running=false,stopped=false,wakeup=null;
 const size=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB';
 const pad=n=>String(n).padStart(2,'0'),key=t=>{const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -150,6 +151,7 @@ async function walk(d,path,out){
     else if(OKEXT.test(name))out.push({name,h,path:path+name});else other++;
   }
 }
+window.receive=()=>false;
 async function pick(opt){try{return await showDirectoryPicker(opt)}catch(e){if(e.name!=='AbortError')alert('เปิดโฟลเดอร์ไม่ได้: '+e.message);return null}}
 $('src').onclick=async()=>{const h=await pick({id:'card',mode:'read'});if(h)await scan(h)};
 async function scan(h){
@@ -433,6 +435,7 @@ function finish(){
 }
 $('stop').onclick=()=>{stopped=true;$('stop').disabled=true;$('stage').textContent='กำลังหยุดหลังไฟล์นี้';wakeup?.()};
 $('retry').onclick=work;
+document.querySelector('#after a').onclick=e=>{const o=job?.outs.find(o=>o.dir&&o.got.size);if(studio&&o){e.preventDefault();studio.go('photo',o.dir)}};
 $('again').onclick=()=>{job=null;src=null;files=[];days=new Map();$('days').textContent='';$('daybtn').hidden=true;$('job').value='';$('srcmsg').textContent='เสียบการ์ดใหม่แล้วเลือกโฟลเดอร์ DCIM';$('run').hidden=true;$('setup').hidden=false;upd()};
 addEventListener('beforeunload',e=>{if(running)e.preventDefault()});
 if(!window.showDirectoryPicker){$('nosup').hidden=false;$('setup').hidden=true}

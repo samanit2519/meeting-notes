@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1009 Studio โลโก้และย่อรูป</title>
+<style>
+:root{--bg:#1d1f21;--panel:#282b2e;--line:#3c4044;--text:#eceae6;--dim:#a5a8aa;--pick:#f2b632}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif;display:grid;grid-template-columns:1fr 340px}
+#pic{display:flex;align-items:center;justify-content:center;padding:16px;min-width:0;min-height:0;height:100vh}
+canvas{max-width:100%;max-height:100%}
+aside{background:var(--panel);padding:16px;overflow:auto;height:100vh;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:0}.sub{color:var(--pick);margin:-8px 0 0;font-size:14px}p{margin:0}.dim{color:var(--dim);font-size:14px}
+button,select{font:inherit;color:var(--text);background:#3a3e42;border:1px solid #50555a;border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #7db7ff}
+.main{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}.main:hover{background:#ffc94f}
+label{display:block;font-size:14px}label.c{display:flex;gap:9px;align-items:center;font-size:16px;font-weight:600}.c input{width:20px;height:20px;accent-color:var(--pick)}
+input[type=range]{width:100%;accent-color:var(--pick)}select{width:100%;margin-top:3px}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;display:flex;flex-direction:column;gap:10px}
+.nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
+@media(max-width:800px){body{display:block}#pic{height:50vh}aside{height:auto}}
+</style></head><body>
+<div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div>
+<aside>
+  <h1>โลโก้และย่อรูป</h1><p class="sub">1009 Studio · รุ่น 5</p>
+  <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
+  <div class="nav"><button id="prev" disabled>←</button><span id="nm"></span><button id="next" disabled>→</button></div>
+  <fieldset><label class="c"><input type="checkbox" id="useLogo" checked> ใส่โลโก้</label>
+    <label>ตำแหน่ง<select id="pos"><option value="br">ขวาล่าง</option><option value="bl">ซ้ายล่าง</option><option value="bc">กลางล่าง</option><option value="tr">ขวาบน</option><option value="tl">ซ้ายบน</option></select></label>
+    <label>ขนาด<input type="range" id="size" min="5" max="35" value="14"></label>
+    <label>ความเข้ม<input type="range" id="op" min="20" max="100" value="90"></label>
+    <button id="own">ใช้ไฟล์โลโก้อื่น</button><input type="file" id="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" hidden>
+  </fieldset>
+  <fieldset><label class="c"><input type="checkbox" id="useSize" checked> ย่อรูป</label>
+    <label>ขนาดไฟล์ต่อรูป<select id="max"><option value="2">ไม่เกิน 2 MB (แนะนำ)</option><option value="1">ไม่เกิน 1 MB</option><option value="4">ไม่เกิน 4 MB</option></select></label>
+  </fieldset>
+  <button id="go" class="main" disabled>เริ่มทำ</button><button id="stop" hidden>หยุด</button>
+  <progress id="prog" value="0" hidden></progress><p id="msg" role="status" class="dim">ได้ไฟล์ใหม่ในโฟลเดอร์ "ส่งลูกค้า" รูปเดิมไม่ถูกแก้</p>
+</aside>
+<script>
+let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
+const _tq=[],_tc=new MessageChannel();_tc.port1.onmessage=()=>_tq.shift()?.();
+/* ไม่ใช้ setTimeout เพราะเบราว์เซอร์จะหน่วงมากเมื่อสลับไปแท็บอื่น */
+const tick=()=>new Promise(r=>{_tq.push(r);_tc.port2.postMessage(0)});
+const $=id=>document.getElementById(id),OUT='ส่งลูกค้า';
+let root,list=[],cur=0,bm=null,logo=null,busy=false,halt=false,run=0;
+function exifSeg(buf){
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o<v.byteLength-12){
+      const m=v.getUint16(o),len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const seg=buf.slice(o,o+2+len),w=new DataView(seg),t=10,le=w.getUint16(t)===0x4949;
+        const each=(ifd,f)=>{const n=w.getUint16(ifd,le);for(let i=0;i<n;i++){const e=ifd+2+i*12;f(w.getUint16(e,le),e)}return ifd+2+n*12};
+        let sub=0;const next=each(t+w.getUint32(t+4,le),(tag,e)=>{if(tag===0x112)w.setUint16(e+8,1,le);if(tag===0x8769)sub=t+w.getUint32(e+8,le)});
+        w.setUint32(next,0,le);
+        if(sub)each(sub,(tag,e)=>{if(tag===0xA001)w.setUint16(e+8,1,le)});
+        return seg;
+      }
+      if((m&0xFF00)!==0xFF00||m===0xFFDA)return null;
+      o+=2+len;
+    }
+  }catch{}
+  return null;
+}
+
+const canvas=(w,h)=>{const c=new OffscreenCanvas(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));return[c,c.getContext('2d')]};
+const S=['pos','size','op','max'],C=['useLogo','useSize'];
+try{const o=JSON.parse(localStorage.getItem('logoset')||'{}');for(const k of S)if(o[k])$(k).value=o[k];for(const k of C)if(k in o)$(k).checked=o[k]}catch{}
+function changed(){try{localStorage.setItem('logoset',JSON.stringify(Object.fromEntries([...S.map(k=>[k,$(k).value]),...C.map(k=>[k,$(k).checked])])))}catch{}draw();ui()}
+for(const k of [...S,...C])$(k).oninput=changed;
+async function setLogo(b){const i=new Image(),u=URL.createObjectURL(b);i.src=u;await i.decode();logo=i;draw();ui()}
+fetch('logo.webp').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(setLogo).catch(()=>{$('msg').textContent='โหลดโลโก้ไม่ได้ เช็คอินเทอร์เน็ต แล้วรีเฟรช'});
+$('own').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(f)try{await setLogo(f)}catch{$('msg').textContent='เปิดไฟล์โลโก้นี้ไม่ได้'}};
+function stampLogo(x,W,H){
+  if(!$('useLogo').checked||!logo)return;
+  const s=Math.min(W,H)*$('size').value/100*1.25,h=s,w=h*logo.naturalWidth/logo.naturalHeight,m=Math.min(W,H)*.025,p=$('pos').value;
+  x.save();x.globalAlpha=$('op').value/100;x.imageSmoothingQuality='high';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=h*.04;
+  x.drawImage(logo,p[1]==='l'?m:p[1]==='r'?W-w-m:(W-w)/2,p[0]==='t'?m:H-h-m,w,h);x.restore();
+}
+function draw(){if(!bm)return;const c=$('cv');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);stampLogo(x,c.width,c.height)}
+async function show(i){
+  if(i<0||i>=list.length)return;cur=i;const f=list[i];$('nm').textContent=`${f.name} (${i+1}/${list.length})`;ui();
+  try{const b=await createImageBitmap(await f.h.getFile(),{resizeWidth:1600,resizeQuality:'medium'});if(cur!==i||list[i]!==f)return b.close();bm?.close();bm=b;$('cv').hidden=false;$('empty').hidden=true;draw()}
+  catch{$('msg').textContent=`เปิดรูป ${f.name} ไม่ได้`}
+}
+function ui(){$('prev').disabled=cur<=0;$('next').disabled=cur>=list.length-1;$('go').disabled=busy||!list.length||!($('useLogo').checked||$('useSize').checked)||($('useLogo').checked&&!logo);$('go').textContent=list.length?`เริ่มทำ ${list.length} รูป`:'เริ่มทำ';$('open').disabled=busy}
+async function walk(d,out){for await(const[n,h]of d.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory'){if(!/^(ส่งลูกค้า|คัดแล้ว|แต่งแล้ว)/.test(n))await walk(h,out)}else if(/\.(jpe?g|png|webp)$/i.test(n))out.push({name:n,h})}}
+async function openDir(h){
+  const my=++run,l=[];root=h;$('info').textContent='กำลังอ่านรายชื่อ…';
+  try{await walk(h,l)}catch(e){$('info').textContent='อ่านโฟลเดอร์ไม่ได้: '+e.message;return}
+  if(my!==run)return;list=l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));cur=0;bm?.close();bm=null;$('cv').hidden=true;$('empty').hidden=false;
+  $('info').textContent=list.length?`"${h.name}" ${list.length} รูป`:`"${h.name}" ไม่มีรูป JPG, PNG หรือ WebP`;$('nm').textContent='';ui();show(0);
+}
+window.receive=h=>{if(busy)return false;openDir(h);return true};
+$('open').onclick=async()=>{if(!window.showDirectoryPicker){$('msg').textContent='ใช้ได้เฉพาะ Chrome หรือ Edge บนคอมพิวเตอร์';return}
+  try{await openDir(await showDirectoryPicker({id:'pics',mode:'readwrite'}))}catch(e){if(e.name!=='AbortError')$('msg').textContent='เปิดโฟลเดอร์ไม่ได้: '+e.message}};
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+async function make(file){
+  const shrink=$('useSize').checked,MAX=+$('max').value*1e6;
+  if(shrink&&!$('useLogo').checked&&file.size<=MAX&&/jpe?g$/i.test(file.name))return file;
+  const b=await createImageBitmap(file);let edge=shrink?({1:2400,2:3600,4:5000})[$('max').value]:Infinity,out;
+  try{for(const q of shrink?[.9,.84,.78,.72,.66,.6]:[.95]){
+    const k=Math.min(1,edge/Math.max(b.width,b.height)),[c,x]=canvas(b.width*k,b.height*k);
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);stampLogo(x,c.width,c.height);
+    out=await c.convertToBlob({type:'image/jpeg',quality:q});if(!shrink||out.size<=MAX)break;edge*=.94}
+  }finally{b.close()}
+  const seg=exifSeg(await file.slice(0,262144).arrayBuffer());return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
+}
+const say=e=>e.name==='QuotaExceededError'?'ดิสก์เต็ม':e.name==='NotFoundError'?'หาไฟล์ไม่เจอ ดิสก์อาจหลุด':e.message;
+$('go').onclick=async()=>{
+  busy=true;halt=false;ui();$('stop').hidden=$('prog').hidden=false;document.querySelectorAll('fieldset').forEach(f=>f.disabled=true);
+  let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`${OUT} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}`;
+  let ok=0,big=0;const bad=[],used=new Map(),t0=performance.now();
+  try{
+    const out=await root.getDirectoryHandle(name,{create:true});
+    for(const f of list){if(halt)break;
+      try{const b=await make(await f.h.getFile()),s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);
+        const w=await(await out.getFileHandle(s+(n>1?`_ซ้ำ${n}`:'')+'.jpg',{create:true})).createWritable();await w.write(b);await w.close();ok++;big+=b.size;
+      }catch(e){console.error(e);bad.push(`${f.name}: ${say(e)}`);if(e.name==='QuotaExceededError')break}
+      const n=ok+bad.length;$('prog').value=n/list.length;$('msg').textContent=`${n}/${list.length} เหลือราว ${Math.max(1,Math.ceil((performance.now()-t0)/n*(list.length-n)/60000))} นาที`;await tick();
+    }
+    $('msg').textContent=`${halt?'หยุดแล้ว ได้':'เสร็จแล้ว'} ${ok}/${list.length} รูป เฉลี่ย ${(big/Math.max(1,ok)/1e6).toFixed(1)} MB ต่อรูป อยู่ในโฟลเดอร์ "${name}" ข้างในโฟลเดอร์รูปเดิม`+(bad.length?` ไม่สำเร็จ ${bad.length} รูป: ${bad.slice(0,5).join(', ')}`:'');
+  }catch(e){$('msg').textContent='สร้างโฟลเดอร์ไม่ได้: '+say(e)}
+  lock?.release().catch(()=>{});busy=false;$('stop').hidden=$('prog').hidden=true;document.querySelectorAll('fieldset').forEach(f=>f.disabled=false);ui();
+};
+$('stop').onclick=()=>{halt=true};
+addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+ui();
+</script></body></html>

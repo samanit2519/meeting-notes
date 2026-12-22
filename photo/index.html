@@ -78,13 +78,13 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" disabled>แต่งรูป (เสริม)</button><b>1009 Studio คัดรูป · รุ่น 4</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" disabled>แต่งรูป (เสริม)</button><b>1009 Studio คัดรูป · รุ่น 5</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 4</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 5</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
@@ -127,9 +127,16 @@ const CFG=Object.assign({
 },window.CFG_OVERRIDE||{});
 const OUT='คัดแล้ว',OUT2='แต่งแล้ว';
 const IMG=/\.(jpe?g|png|webp)$/i, RAW=/\.(cr2|cr3|nef|arw|raf|orf|rw2|dng|pef|srw)$/i;
+let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
+let lock=null;
+async function awake(on){try{if(on)lock??=await navigator.wakeLock?.request('screen');else{lock?.release();lock=null}}catch{lock=null}}
+document.addEventListener('visibilitychange',()=>{if(lock?.released)lock=null;if(!document.hidden&&busy)awake(true)});
+let busy=false;
 let root,photos=[],raws=new Map(),order=[],run=0,cur=-1,vurl,eyeNote='',auto=[],ready=false,singles=[];
 const stem=p=>p.replace(/\.[^.]+$/,'').toLowerCase();
-const tick=()=>new Promise(r=>setTimeout(r));
+const _tq=[],_tc=new MessageChannel();_tc.port1.onmessage=()=>_tq.shift()?.();
+/* ไม่ใช้ setTimeout เพราะเบราว์เซอร์จะหน่วงมากเมื่อสลับไปแท็บอื่น */
+const tick=()=>new Promise(r=>{_tq.push(r);_tc.port2.postMessage(0)});
 const status=(t,p)=>{$('status').textContent=t;if(p!=null)$('prog').value=p};
 
 async function pick(){
@@ -151,13 +158,14 @@ async function openDir(h){
   photos=[];raws=new Map();order=[];eyeNote='';auto=[];ready=false;starBtn();$('list').textContent='';
   $('intro').hidden=true;$('top').hidden=$('help').hidden=false;$('only').checked=false;
   status('กำลังอ่านรายชื่อไฟล์…',0);
+  busy=true;awake(true);
   const all=[];await walk(h,'',all);if(my!==run)return;
   for(const f of all)if(RAW.test(f.name)){const k=stem(f.path);raws.set(k,[...(raws.get(k)||[]),f])}
   const list=all.filter(f=>IMG.test(f.name));
   let saved=[];try{saved=JSON.parse(localStorage.getItem('pick:'+h.name)||'[]')}catch{}
   saved=new Set(saved);
   let adj={};try{adj=JSON.parse(localStorage.getItem('adj:'+h.name)||'{}')}catch{}
-  if(!list.length){status(raws.size?'พบแต่ไฟล์ RAW โปรแกรมนี้อ่านได้เฉพาะ JPG, PNG, WebP':'ไม่พบรูป JPG, PNG หรือ WebP ในโฟลเดอร์นี้',0);count();return}
+  if(!list.length){status(raws.size?'พบแต่ไฟล์ RAW โปรแกรมนี้อ่านได้เฉพาะ JPG, PNG, WebP':'ไม่พบรูป JPG, PNG หรือ WebP ในโฟลเดอร์นี้',0);count();busy=false;awake(false);return}
   let done=0,next=0,bad=0;const good=[],t0=performance.now();
   await Promise.all(Array.from({length:4},async()=>{
     while(next<list.length&&my===run){
@@ -174,7 +182,7 @@ async function openDir(h){
   render();
   await eyes(my);
   if(my!==run)return;
-  ready=true;starBtn();
+  ready=true;starBtn();busy=false;awake(false);
   status(`เสร็จแล้ว ${photos.length} รูป`+(bad?` อ่านไม่ได้ ${bad} รูป`:'')+(eyeNote?' '+eyeNote:''),1);
 }
 
@@ -417,6 +425,7 @@ async function exportSel(){
     }
     alert(`ก๊อปแล้ว ${ok} รูป`+(raw?` พร้อมไฟล์ RAW ${raw} ไฟล์`:'')+`\nอยู่ในโฟลเดอร์ "${name}" ข้างในโฟลเดอร์รูปเดิม`+(bad.length?`\n\nก๊อปไม่สำเร็จ ${bad.length} รูป:\n${bad.slice(0,15).join('\n')}`:''));
   }catch(e){alert('สร้างโฟลเดอร์ไม่ได้: '+e.message)}
+  if(ok)studio?.done('photo',root,name,ok);
   count();
 }
 
@@ -532,6 +541,7 @@ async function edSave(){
       }catch(e){console.error(e);bad.push(p.name)}
       await tick();
     }
+    if(ok)studio?.done('photo',root,name,ok);
     $('emsg').textContent=`บันทึกแล้ว ${ok} รูป ในโฟลเดอร์ "${name}"`+(bad.length?` ไม่สำเร็จ ${bad.length} รูป: ${bad.slice(0,10).join(', ')}`:'');
   }catch(e){$('emsg').textContent='สร้างโฟลเดอร์ไม่ได้: '+e.message}
   edBusy=false;$('epanel').inert=$('estrip').inert=false;edUI();
@@ -539,6 +549,7 @@ async function edSave(){
 $('edit').onclick=edOpen;$('eclose').onclick=edClose;$('esave').onclick=edSave;
 $('ereset').onclick=()=>{ed.list[ed.i].adj=null;saveAdj();edUI();draw()};
 $('egroup').onclick=()=>edCopy(q=>q.grp===ed.list[ed.i].grp);$('eall').onclick=()=>edCopy(()=>true);
+window.receive=h=>{if(photos.some(p=>p.sel)&&!confirm('เปิดโฟลเดอร์ใหม่แทนชุดที่คัดอยู่? รูปที่เลือกไว้โปรแกรมจำให้ในเครื่องนี้'))return false;openDir(h);return true};
 $('ebefore').onpointerdown=()=>draw(true);$('ebefore').onpointerup=$('ebefore').onpointerleave=()=>draw();
 
 $('stars').onclick=pickStars;$('open').onclick=$('reopen').onclick=pick;$('export').onclick=exportSel;$('only').onchange=render;

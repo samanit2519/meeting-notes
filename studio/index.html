@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1009 Studio</title><link rel="icon" href="../logo/logo.webp">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#1d1f21;color:#eceae6;font:16px/1.4 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px 16px;background:#141516}
+header img{height:42px}header b{font-size:17px}header small{color:#a5a8aa;font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+button{font:inherit;color:#eceae6;background:none;border:1px solid transparent;border-radius:6px;padding:7px 14px;cursor:pointer}
+button:hover{background:#33373a}button:focus-visible{outline:3px solid #7db7ff}
+nav .on{background:#f2b632;color:#1d1f21;font-weight:700}
+#next{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:#1f3d2a}#next[hidden]{display:none}#next span{flex:1;min-width:200px}
+#next .y{background:#f2b632;color:#1d1f21;font-weight:700}
+main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}iframe.on{visibility:visible}
+</style></head><body>
+<header><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 5</small></div>
+<nav><button data-t="copy">1. ก๊อปการ์ด</button><button data-t="photo">2. คัดรูป</button><button data-t="logo">3. โลโก้และย่อรูป</button></nav></header>
+<div id="next" hidden><span id="ntext" role="status"></span><button class="y" id="nyes">ใส่โลโก้และย่อรูปชุดนี้</button><button id="nno">ปิด</button></div>
+<main></main>
+<script>
+const NAME={copy:'ก๊อปการ์ด',photo:'คัดรูป',logo:'โลโก้และย่อรูป'},F={},$=id=>document.getElementById(id);
+/* แต่ละเมนูอยู่ในกรอบของตัวเอง สลับไปมาได้โดยงานที่กำลังทำไม่หยุด */
+function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock';f.onload=()=>ok(f);f.src=`../${t}/?v=5`;document.querySelector('main').append(f)})}
+async function open(t){
+  try{localStorage.setItem('menu',t)}catch{}
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));open.now=t;
+  const f=await frame(t);if(open.now===t)document.querySelectorAll('iframe').forEach(x=>x.classList.toggle('on',x===f));return f;
+}
+window.studio={
+  async go(t,h){const f=await open(t);if(!f.contentWindow.receive(h)&&t==='logo')alert('เมนูโลโก้กำลังทำงานอยู่ รอให้เสร็จก่อน')},
+  async done(from,root,name,n){const h=await root.getDirectoryHandle(name);$('ntext').textContent=`ได้ ${n} รูปในโฟลเดอร์ "${name}"`;$('next').hidden=false;$('nyes').onclick=()=>{$('next').hidden=true;studio.go('logo',h)}}
+};
+$('nno').onclick=()=>$('next').hidden=true;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>open(b.dataset.t));
+let last='photo';try{last=localStorage.getItem('menu')||last}catch{}open(NAME[last]?last:'photo');
+</script></body></html>
