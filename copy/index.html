@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1009 Studio ก๊อปรูปจากการ์ด</title>
+<style>
+:root{--bg:#1d1f21;--panel:#282b2e;--line:#3c4044;--text:#eceae6;--dim:#a5a8aa;--pick:#f2b632;--red:#e2574f;--ok:#58b87a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:0}.sub{color:var(--pick);margin:0 0 20px}
+section{background:var(--panel);border-radius:8px;padding:14px 16px 16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 8px}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+button{font:inherit;color:var(--text);background:#3a3e42;border:1px solid #50555a;border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}
+.main{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}.main:hover{background:#ffc94f}
+.big{font-size:19px;padding:12px 26px}
+.day{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.day input{width:22px;height:22px;accent-color:var(--pick);flex:none}.day span{flex:1}
+.day img{height:52px;border-radius:4px}.th{display:flex;gap:4px}
+.dest{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.dest div{flex:1;min-width:200px}.dest .on{color:var(--ok)}
+input[type=text]{font:inherit;width:100%;padding:9px 12px;border-radius:6px;border:1px solid #50555a;background:#1a1c1e;color:var(--text)}
+.warn{background:#4a3a12;border-left:4px solid var(--pick);padding:8px 12px;border-radius:4px}
+.bad{background:#4b2422;border-left:4px solid var(--red);padding:8px 12px;border-radius:4px}
+.good{background:#1f3d2a;border-left:4px solid var(--ok);padding:8px 12px;border-radius:4px}
+progress{width:100%;height:12px;accent-color:var(--pick)}
+dialog{background:var(--panel);color:var(--text);border:1px solid #50555a;border-radius:10px;max-width:460px;padding:20px}
+dialog::backdrop{background:#000b}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+ul{margin:6px 0;padding-left:20px}a{color:var(--pick)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>1009 Studio</h1>
+  <p class="sub">พันเก้า สตูดิโอ · ก๊อปรูปจากการ์ด · รุ่น 1</p>
+  <p id="nosup" class="bad" hidden>เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์</p>
+  <div id="setup">
+  <section>
+    <h2>1. การ์ด</h2>
+    <button id="src" class="main">เลือกการ์ดหรือโฟลเดอร์รูป</button>
+    <p id="srcmsg" class="dim" role="status">เสียบการ์ดแล้วเลือกโฟลเดอร์ DCIM ในการ์ด โปรแกรมอ่านอย่างเดียว ไม่ลบและไม่แก้รูปในการ์ด</p>
+    <div id="days"></div>
+    <p id="daybtn" hidden><button id="all">เลือกทุกวัน</button> <button id="none">ไม่เลือกเลย</button></p>
+  </section>
+  <section>
+    <h2>2. ชื่องาน</h2>
+    <input id="job" type="text" placeholder="เช่น งานแต่งคุณเอ" aria-label="ชื่องาน" maxlength="80">
+    <p class="dim">โฟลเดอร์จะชื่อ: <b id="fname"></b></p>
+  </section>
+  <section>
+    <h2>3. ปลายทาง ควรเลือก 2 ที่</h2>
+    <div class="dest"><div><b>ดิสก์ลูกที่ 1</b><br><span id="d0" class="dim">ยังไม่ได้เลือก</span></div><button id="b0">เลือก</button><button id="x0" hidden>เอาออก</button></div>
+    <div class="dest"><div><b>ดิสก์ลูกที่ 2</b><br><span id="d1" class="dim">ยังไม่ได้เลือก ควรเป็นคนละลูกกับที่ 1</span></div><button id="b1">เลือก</button><button id="x1" hidden>เอาออก</button></div>
+    <div class="dest"><div><b>Google Drive</b><br><span id="d2" class="dim">ยังไม่ได้ล็อกอิน</span></div><button id="b2">ล็อกอิน Google</button><button id="x2" hidden>เอาออก</button></div>
+    <p id="modes" hidden><label><input type="radio" name="md" id="msmall" checked> อัปรูปย่อ ราว 2 MB ต่อรูป (เร็ว ไม่เปลืองที่)</label><br><label><input type="radio" name="md" id="mfull"> อัปไฟล์เต็ม</label></p>
+    <div id="cid" hidden>
+      <p class="warn">ต้องตั้งค่า Google ครั้งแรกก่อน วางรหัส Client ID ที่ลงท้ายด้วย .apps.googleusercontent.com</p>
+      <input id="cidin" type="text" aria-label="Client ID"><div class="row"><button id="cidok">บันทึกรหัส</button></div>
+    </div>
+    <p id="dmsg" class="warn"></p>
+  </section>
+  <button id="go" class="main big" disabled>เริ่มก๊อป</button>
+  <p id="gomsg" class="dim"></p>
+  </div>
+  <section id="run" hidden>
+    <h2 id="stage" role="status"></h2>
+    <progress id="prog" max="1" value="0"></progress>
+    <p id="line" class="dim"></p>
+    <p><button id="relog" class="main" hidden>ล็อกอิน Google อีกครั้งเพื่ออัปต่อ</button> <button id="stop">หยุด</button></p>
+    <div id="result"></div>
+    <div class="row" id="after" hidden><button id="retry" class="main">ลองไฟล์ที่ไม่สำเร็จอีกครั้ง</button><button id="again">ก๊อปการ์ดอื่น</button><a href="../photo/">ไปคัดรูปต่อ</a></div>
+  </section>
+  <dialog id="one">
+    <h2>ควรเก็บรูป 2 ที่</h2>
+    <p>ตอนนี้เลือกปลายทางไว้ที่เดียว ถ้าดิสก์นั้นเสียหรือหาย รูปจะหายหมด</p>
+    <div class="row"><button id="oneback" class="main">กลับไปเลือกที่ที่สอง</button><button id="onego">ก๊อปที่เดียวไปก่อน</button></div>
+  </dialog>
+</main>
+<script>
+const CLIENT_ID='';                       // รหัส Google ของร้าน ใส่แล้วทุกเครื่องใช้ได้เลย
+const ROOT='1009 Studio สำรองรูป', SCOPE='https://www.googleapis.com/auth/drive.file';
+const API='https://www.googleapis.com/drive/v3', UP='https://www.googleapis.com/upload/drive/v3/files';
+const $=id=>document.getElementById(id);
+const OKEXT=/\.(jpe?g|heic|heif|hif|png|tiff?|webp|nef|nrw|cr2|cr3|arw|raf|orf|rw2|dng|pef|srw|mov|mp4|m4v|avi|mxf|nev|mts|r3d|wav|xmp)$/i;
+const CH=8*1024*1024;
+let src=null,files=[],other=0,days=new Map(),dest=[null,null],drv=null,tok=null,running=false,stopped=false,wakeup=null;
+const size=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB';
+const pad=n=>String(n).padStart(2,'0'),key=t=>{const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- MD5 (ใช้ตัวเดียวกับที่ Google Drive ใช้ จึงเทียบกันได้) ---------- */
+const K=Int32Array.from({length:64},(_,i)=>Math.floor(Math.abs(Math.sin(i+1))*2**32)|0);
+const S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+class MD5{
+  constructor(){this.h=new Int32Array([0x67452301,0xefcdab89|0,0x98badcfe|0,0x10325476]);this.n=0;this.b=new Uint8Array(64);this.l=0;this.w=new Int32Array(16)}
+  blocks(u,o,e){
+    const h=this.h,w=this.w;let A=h[0],B=h[1],C=h[2],D=h[3];
+    for(;o+64<=e;o+=64){
+      for(let i=0,p=o;i<16;i++,p+=4)w[i]=u[p]|u[p+1]<<8|u[p+2]<<16|u[p+3]<<24;
+      let a=A,b=B,c=C,d=D;
+      for(let i=0;i<64;i++){
+        let f,g;const r=i>>4;
+        if(r===0){f=d^(b&(c^d));g=i}else if(r===1){f=c^(d&(b^c));g=(5*i+1)&15}else if(r===2){f=b^c^d;g=(3*i+5)&15}else{f=c^(b|~d);g=(7*i)&15}
+        const x=(a+f+K[i]+w[g])|0,s=S[r*4+(i&3)];a=d;d=c;c=b;b=(b+(x<<s|x>>>(32-s)))|0;
+      }
+      A=(A+a)|0;B=(B+b)|0;C=(C+c)|0;D=(D+d)|0;
+    }
+    h[0]=A;h[1]=B;h[2]=C;h[3]=D;return o;
+  }
+  update(u){
+    this.n+=u.length;let o=0;
+    if(this.l){const k=Math.min(64-this.l,u.length);this.b.set(u.subarray(0,k),this.l);this.l+=k;o=k;if(this.l<64)return this;this.blocks(this.b,0,64);this.l=0}
+    o=this.blocks(u,o,u.length);if(o<u.length){this.b.set(u.subarray(o),0);this.l=u.length-o}return this;
+  }
+  hex(){
+    const n=this.n,p=new Uint8Array((this.l<56?56:120)-this.l+8);p[0]=128;
+    const v=new DataView(p.buffer);v.setUint32(p.length-8,(n*8)>>>0,true);v.setUint32(p.length-4,Math.floor(n/2**29),true);
+    this.update(p);return[...new Uint8Array(this.h.buffer)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+}
+async function md5of(file){const m=new MD5();for(let o=0;o<file.size;o+=CH)m.update(new Uint8Array(await file.slice(o,o+CH).arrayBuffer()));return m.hex()}
+
+/* ---------- อ่านการ์ด ---------- */
+function exifTime(buf){
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+    while(o<v.byteLength-12){
+      const m=v.getUint16(o),len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+        const find=(ifd,tag)=>{const n=u16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(u16(e)===tag)return e}};
+        const p=find(t+u32(t+4),0x8769);if(!p)return null;const e=find(t+u32(p+8),0x9003);if(!e)return null;
+        let s='';for(let i=0,q=t+u32(e+8);i<19;i++)s+=String.fromCharCode(v.getUint8(q+i));
+        const d=s.match(/\d+/g).map(Number),r=new Date(d[0],d[1]-1,d[2],d[3],d[4],d[5]).getTime();return r>0?r:null;
+      }
+      if((m&0xFF00)!==0xFF00||m===0xFFDA)return null;o+=2+len;
+    }
+  }catch{}
+  return null;
+}
+async function walk(d,path,out){
+  for await(const [name,h] of d.entries()){
+    if(name.startsWith('.')||name==='System Volume Information'||name==='$RECYCLE.BIN')continue;
+    if(h.kind==='directory')await walk(h,path+name+'/',out);
+    else if(OKEXT.test(name))out.push({name,h,path:path+name});else other++;
+  }
+}
+async function pick(opt){try{return await showDirectoryPicker(opt)}catch(e){if(e.name!=='AbortError')alert('เปิดโฟลเดอร์ไม่ได้: '+e.message);return null}}
+$('src').onclick=async()=>{const h=await pick({id:'card',mode:'read'});if(h)await scan(h)};
+async function scan(h){
+  $('src').disabled=true;src=h;files=[];other=0;days=new Map();$('days').textContent='';$('daybtn').hidden=true;
+  try{
+    const list=[];await walk(h,'',list);
+    let n=0,next=0;
+    await Promise.all(Array.from({length:6},async()=>{
+      while(next<list.length){
+        const f=list[next++],x=await f.h.getFile();f.size=x.size;f.time=x.lastModified;
+        if(/\.jpe?g$/i.test(f.name)){const t=exifTime(await x.slice(0,131072).arrayBuffer());if(t){f.time=t;f.exif=true}}
+        if(++n%20===0)$('srcmsg').textContent=`กำลังอ่าน ${n}/${list.length}`;
+      }
+    }));
+    // RAW ที่ถ่ายคู่กับ JPG ใช้วันเดียวกัน
+    const st=p=>p.replace(/\.[^.]+$/,''),pair=new Map(list.filter(f=>f.exif).map(f=>[st(f.path),f.time]));
+    for(const f of list)if(!f.exif&&pair.has(st(f.path)))f.time=pair.get(st(f.path));
+    files=list.sort((a,b)=>a.time-b.time||a.path.localeCompare(b.path));
+    for(const f of files){const k=key(f.time);if(!days.has(k))days.set(k,{on:false,list:[]});days.get(k).list.push(f)}
+    const last=[...days.keys()].pop();if(last)days.get(last).on=true;
+    $('srcmsg').textContent=files.length?`"${h.name}" มี ${files.length} ไฟล์ ใน ${days.size} วัน เลือกวันที่ต้องการ`:'ไม่พบรูปหรือวิดีโอในโฟลเดอร์นี้';
+    drawDays();
+  }catch(e){files=[];days=new Map();$('srcmsg').textContent='อ่านการ์ดไม่สำเร็จ: '+e.message+' ลองเสียบการ์ดใหม่แล้วเลือกอีกครั้ง'}
+  $('src').disabled=false;upd();
+}
+function drawDays(){
+  $('days').textContent='';$('daybtn').hidden=days.size<2;
+  for(const [k,d] of [...days].reverse()){
+    const l=el('label',null,'day'),c=el('input'),s=el('span'),t=el('span',null,'th');c.type='checkbox';c.checked=d.on;
+    c.onchange=()=>{d.on=c.checked;upd()};
+    s.append(el('b',new Date(d.list[0].time).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})),el('br'),el('span',`${d.list.length} ไฟล์ ${size(d.list.reduce((a,f)=>a+f.size,0))}`,'dim'));
+    l.append(c,s,t);$('days').append(l);thumbs(d,t);
+  }
+}
+async function thumbs(d,t){
+  const j=d.list.filter(f=>/\.jpe?g$/i.test(f.name)),n=Math.min(3,j.length);
+  for(let i=0;i<n;i++)try{
+    const bm=await createImageBitmap(await j[Math.floor(i*j.length/n)].h.getFile(),{resizeHeight:104,resizeQuality:'medium'}),c=el('canvas');
+    c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close();c.style.height='52px';c.style.borderRadius='4px';t.append(c);
+  }catch{}
+}
+$('all').onclick=()=>{for(const d of days.values())d.on=true;drawDays();upd()};
+$('none').onclick=()=>{for(const d of days.values())d.on=false;drawDays();upd()};
+
+/* ---------- ปลายทาง ---------- */
+const chosen=()=>[...days.values()].filter(d=>d.on).flatMap(d=>d.list);
+const nd=()=>dest.filter(Boolean).length+(drv?1:0);
+function folder(){
+  const c=chosen(),j=$('job').value.replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().replace(/\.+$/,'');
+  return key(c.length?c[0].time:Date.now())+(j?' '+j:'');
+}
+function upd(){
+  const c=chosen(),b=c.reduce((a,f)=>a+f.size,0),n=nd();
+  $('fname').textContent=folder();
+  dest.forEach((d,i)=>{$('d'+i).textContent=d?'✓ '+d.name:i?'ยังไม่ได้เลือก ควรเป็นคนละลูกกับที่ 1':'ยังไม่ได้เลือก';$('d'+i).className=d?'on':'dim';$('x'+i).hidden=!d;$('b'+i).textContent=d?'เปลี่ยน':'เลือก'});
+  $('d2').textContent=drv?`✓ ${drv.email}`+(drv.free!=null?` เหลือที่ว่าง ${size(drv.free)}`:''):'ยังไม่ได้ล็อกอิน';$('d2').className=drv?'on':'dim';$('x2').hidden=!drv;$('b2').textContent=drv?'เปลี่ยนบัญชี':'ล็อกอิน Google';
+  const gb=small()?c.filter(isPic).reduce((a,f)=>a+Math.min(f.size,MAX),0):b,full=drv&&drv.free!=null&&drv.free<gb;
+  $('modes').hidden=!drv;
+  const weak=drv&&small()&&dest.filter(Boolean).length<2;$('dmsg').hidden=n>=2&&!full&&!weak;$('dmsg').textContent=full?`Google Drive ที่ว่างไม่พอ ต้องใช้ ${size(gb)}`:weak&&n>1?'ต้นฉบับไฟล์เต็มจะอยู่ที่ดิสก์ลูกเดียว ใน Google Drive เป็นรูปย่อ':n===1?'เลือกไว้ที่เดียว ควรเลือกอีกที่ เผื่อดิสก์เสียหรือหาย':'เลือกอย่างน้อย 1 ที่ แนะนำ 2 ที่';
+  $('go').disabled=!c.length||!n;$('go').textContent=c.length?`เริ่มก๊อป ${c.length} ไฟล์ ${size(b)}`:'เริ่มก๊อป';
+  $('gomsg').textContent=!files.length?'เลือกการ์ดก่อน':!c.length?'เลือกวันอย่างน้อย 1 วัน':!n?'เลือกปลายทางก่อน':'';
+}
+$('job').oninput=$('msmall').onchange=$('mfull').onchange=upd;
+for(const i of[0,1]){
+  $('b'+i).onclick=async()=>{const h=await pick({id:'dest'+i,mode:'readwrite'});if(h)await setDest(i,h)};
+  $('x'+i).onclick=()=>{dest[i]=null;upd()};
+}
+async function setDest(i,h){
+  if(src&&await src.resolve(h)){alert('ปลายทางอยู่ในการ์ดเอง เลือกที่อื่น');return}
+  const o=dest[1-i];if(o&&(await o.resolve(h)||await h.resolve(o))){alert('ซ้ำกับปลายทางอีกที่ เลือกดิสก์คนละลูก');return}
+  dest[i]=h;upd();
+}
+
+/* ---------- Google ---------- */
+let cid=CLIENT_ID;try{cid=cid||localStorage.getItem('gcid')||''}catch{}
+let gsi;
+const loadGsi=()=>gsi??=new Promise((ok,no)=>{if(window.google?.accounts?.oauth2)return ok();const s=el('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gsi=null;no(Error('โหลดตัวล็อกอิน Google ไม่ได้ เช็คอินเทอร์เน็ต'))};document.head.append(s)});
+function getToken(prompt,hint){
+  return new Promise((ok,no)=>{
+    google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPE,login_hint:hint,prompt,
+      callback:r=>{if(r.error)return no(Error(r.error_description||r.error));if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return no(Error('ต้องติ๊กอนุญาตให้โปรแกรมเก็บไฟล์ใน Google Drive ด้วย'));tok={t:r.access_token,end:Date.now()+(r.expires_in-120)*1000};ok()},
+      error_callback:e=>no(Error(e.type==='popup_closed'?'ปิดหน้าล็อกอินก่อนเสร็จ':e.type==='popup_failed_to_open'?'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน อนุญาตป๊อปอัปแล้วลองใหม่':e.message||e.type))}).requestAccessToken();
+  });
+}
+if(cid)loadGsi().catch(()=>{});
+$('b2').onclick=async()=>{
+  if(!cid){$('cid').hidden=false;$('cidin').focus();return}
+  try{
+    await loadGsi();await getToken('select_account');
+    const a=await(await call(API+'/about?fields=user(emailAddress),storageQuota(limit,usage)')).json(),q=a.storageQuota||{};
+    drv={email:a.user.emailAddress,free:q.limit?Math.max(0,q.limit-q.usage):null};
+  }catch(e){alert('ล็อกอิน Google ไม่สำเร็จ: '+e.message)}
+  upd();
+};
+$('x2').onclick=()=>{drv=null;tok=null;upd()};
+$('cidok').onclick=()=>{const v=$('cidin').value.trim();if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)){alert('รหัสไม่ถูกต้อง ต้องลงท้ายด้วย .apps.googleusercontent.com');return}
+  cid=v;try{localStorage.setItem('gcid',v)}catch{}$('cid').hidden=true;loadGsi().catch(()=>{})};
+/* สิทธิ์ Google อยู่ได้ราว 1 ชั่วโมง หมดแล้วหยุดรอให้กดต่อ ไม่ทิ้งงาน */
+async function fresh(){
+  if(tok&&Date.now()<tok.end)return;
+  $('relog').hidden=false;$('stage').textContent='สิทธิ์ Google หมดเวลา กดปุ่มเพื่ออัปต่อ';
+  await new Promise(r=>{wakeup=r});wakeup=null;$('relog').hidden=true;if(stopped)throw Error('หยุดแล้ว');
+}
+$('relog').onclick=async()=>{try{await loadGsi();await getToken('',drv.email);wakeup?.()}catch(e){alert('ล็อกอินไม่สำเร็จ: '+e.message)}};
+async function call(url,o={}){
+  for(let n=0;;n++){
+    if(running)await fresh();
+    let r,err;try{r=await fetch(url,{...o,headers:{...o.headers,Authorization:'Bearer '+tok.t}})}catch(e){err=e}
+    if(r&&(r.ok||r.status===308))return r;
+    if(r?.status===401&&running){tok=null;if(n<5)continue}
+    let why='';if(r)try{why=(await r.json()).error}catch{}
+    const reason=why?.errors?.[0]?.reason||'';
+    if(reason==='storageQuotaExceeded')throw Object.assign(Error('Google Drive เต็ม'),{fatal:true});
+    const again=err||r.status>=500||r.status===429||/rateLimit/i.test(reason);
+    if(!again||n>=5||stopped||o.once)throw Object.assign(Error(err?'เน็ตหลุด':why?.message||'Google ตอบ '+r.status),{status:r?.status});
+    await sleep(Math.min(30000,1000*2**n));
+  }
+}
+const esc=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gfolder(name,parent){
+  const q=`name='${esc(name)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parent?` and '${parent}' in parents`:'');
+  const r=await(await call(API+'/files?fields=files(id)&orderBy=createdTime&q='+encodeURIComponent(q))).json();if(r.files.length)return r.files[0].id;
+  return(await(await call(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})})).json()).id;
+}
+async function gopen(name){
+  const id=await gfolder(name,await gfolder(ROOT)),md=new Set(),names=new Set();let p='';
+  do{const r=await(await call(`${API}/files?pageSize=1000&fields=nextPageToken,files(name,md5Checksum,appProperties)&q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}${p?'&pageToken='+p:''}`)).json();
+    for(const f of r.files){names.add(f.name.toLowerCase());if(f.md5Checksum)md.add('f'+f.md5Checksum);if(f.appProperties?.src)md.add(f.appProperties.kind+f.appProperties.src)}p=r.nextPageToken}while(p);
+  return{id,md,names};
+}
+async function gput(g,name,file,md5,prog,src,kind){
+  let nm=name;for(let i=2;g.names.has(nm.toLowerCase());i++)nm=alt(name,i);
+  let s,o=0,tries=0,done;
+  const start=async()=>{s=(await call(UP+'?uploadType=resumable&fields=id,md5Checksum',{method:'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Length':file.size},body:JSON.stringify({name:nm,parents:[g.id],appProperties:{src,kind}})})).headers.get('Location');o=0;if(!s)throw Error('Google ไม่เปิดให้อัป')};
+  await start();
+  while(!done){
+    if(stopped)throw Error('หยุดแล้ว');
+    try{
+      const e=Math.min(o+CH,file.size),r=await call(s,{method:'PUT',once:true,headers:file.size?{'Content-Range':`bytes ${o}-${e-1}/${file.size}`}:{},body:file.slice(o,e)});
+      if(r.status===308){const m=/-(\d+)$/.exec(r.headers.get('Range')||'');o=m?+m[1]+1:e}else done=await r.json();
+      tries=0;prog(o);
+    }catch(x){
+      if(x.fatal||stopped||++tries>6)throw x;
+      await sleep(Math.min(30000,1000*2**tries));
+      if(x.status===404||x.status===410){await start();continue}
+      try{const r=await call(s,{method:'PUT',headers:{'Content-Range':`bytes */${file.size}`}});
+        if(r.status===308){const m=/-(\d+)$/.exec(r.headers.get('Range')||'');o=m?+m[1]+1:0}else done=await r.json();
+      }catch(y){if(y.status===404||y.status===410)await start();else if(y.fatal)throw y}
+    }
+  }
+  if(done.md5Checksum!==md5){await call(`${API}/files/${done.id}`,{method:'DELETE'}).catch(()=>{});throw Error('ไฟล์บน Drive ไม่ตรงกับต้นฉบับ')}
+  g.md.add(kind+src);g.names.add(nm.toLowerCase());return'ok';
+}
+
+/* รูปย่อราว 2 MB สำหรับ Drive เก็บวันเวลาและข้อมูลกล้องไว้ */
+const MAX=2e6,isPic=f=>/\.(jpe?g|png|webp)$/i.test(f.name),small=()=>$('msmall').checked;
+function exifSeg(buf){
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o<v.byteLength-12){
+      const m=v.getUint16(o),len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const seg=buf.slice(o,o+2+len),w=new DataView(seg),t=10,le=w.getUint16(t)===0x4949;
+        const each=(ifd,f)=>{const n=w.getUint16(ifd,le);for(let i=0;i<n;i++){const e=ifd+2+i*12;f(w.getUint16(e,le),e)}return ifd+2+n*12};
+        let sub=0;const next=each(t+w.getUint32(t+4,le),(tag,e)=>{if(tag===0x112)w.setUint16(e+8,1,le);if(tag===0x8769)sub=t+w.getUint32(e+8,le)});
+        w.setUint32(next,0,le);
+        if(sub)each(sub,(tag,e)=>{if(tag===0xA001)w.setUint16(e+8,1,le)});
+        return seg;
+      }
+      if((m&0xFF00)!==0xFF00||m===0xFFDA)return null;
+      o+=2+len;
+    }
+  }catch{}
+  return null;
+}
+async function shrink(file){
+  if(file.size<=MAX)return file;
+  const bm=await createImageBitmap(file);let edge=3600,out;
+  for(const q of[.88,.8,.72,.65,.6]){
+    const k=Math.min(1,edge/Math.max(bm.width,bm.height)),c=new OffscreenCanvas(Math.round(bm.width*k),Math.round(bm.height*k)),x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);
+    out=await c.convertToBlob({type:'image/jpeg',quality:q});if(out.size<=MAX)break;edge*=.92;
+  }
+  bm.close();const seg=exifSeg(await file.slice(0,262144).arrayBuffer());
+  return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
+}
+
+/* ---------- ก๊อป ---------- */
+const alt=(n,i)=>n.replace(/(\.[^.]+)?$/,m=>`_${i}${m}`);
+async function exists(dir,name){try{return await dir.getFileHandle(name)}catch(e){if(e.name==='NotFoundError')return null;throw e}}
+/* หาชื่อที่ว่าง ถ้ามีไฟล์เดียวกันอยู่แล้วก็ไม่ก๊อปซ้ำ ไม่ทับไฟล์เดิมเด็ดขาด */
+async function slot(dir,f,file,sum){
+  for(let i=1;;i++){
+    const nm=i>1?alt(f.name,i):f.name,h=await exists(dir,nm);if(!h)return{nm};
+    const x=await h.getFile();if(x.size===file.size&&await md5of(x)===await sum())return{h};
+  }
+}
+const say=e=>e.name==='QuotaExceededError'?'ดิสก์เต็ม':e.name==='NotFoundError'?'หาไฟล์ไม่เจอ การ์ดหรือดิสก์อาจหลุด':e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้เขียนที่นี่':e.name==='NotReadableError'?'อ่านไฟล์ไม่ได้ ไฟล์หรือการ์ดอาจเสีย':e.message;
+async function toDisks(f,outs){
+  const file=await f.h.getFile();let sm=f.md5;const sum=async()=>sm??=await md5of(file);
+  const jobs=[];
+  for(const o of outs){if(o.got.has(f))continue;try{const s=await slot(o.dir,f,file,sum);if(s.h){o.got.set(f,s.h);o.skip++}else jobs.push({o,nm:s.nm})}catch(e){o.err.set(f,say(e))}}
+  if(jobs.length){
+    for(const j of jobs)try{j.h=await o_new(j);j.w=await j.h.createWritable()}catch(e){j.bad=e}
+    const m=new MD5();
+    try{
+      for(let p=0;p<file.size;p+=CH){
+        const u=new Uint8Array(await file.slice(p,p+CH).arrayBuffer());m.update(u);
+        await Promise.all(jobs.map(async j=>{if(!j.bad)try{await j.w.write(u)}catch(e){j.bad=e}}));
+      }
+      sm=m.hex();
+    }catch(e){for(const j of jobs)j.bad??=e}
+    await Promise.all(jobs.map(async j=>{
+      try{
+        if(j.bad)throw j.bad;await j.w.close();j.closed=true;
+        if(await md5of(await j.h.getFile())!==sm)throw Error('ตรวจแล้วไฟล์ไม่ตรงกับต้นฉบับ');
+        j.o.got.set(f,j.h);j.o.err.delete(f);
+      }catch(e){j.o.err.set(f,say(e));if(!j.closed)await j.w?.abort().catch(()=>{});if(j.h)await j.o.dir.removeEntry(j.nm).catch(()=>{})}
+    }));
+  }
+  f.md5=await sum();
+}
+const o_new=j=>j.o.dir.getFileHandle(j.nm,{create:true});
+let job=null;
+$('go').onclick=()=>nd()<2?$('one').showModal():begin();
+$('oneback').onclick=()=>$('one').close();$('onego').onclick=()=>{$('one').close();begin()};
+function begin(){
+  job={list:chosen(),name:folder(),outs:dest.filter(Boolean).map(d=>({root:d,label:`${d.name}`,got:new Map(),err:new Map(),skip:0})),g:drv?{label:small()?'Google Drive (รูปย่อ)':'Google Drive (ไฟล์เต็ม)',small:small(),got:new Map(),err:new Map(),skip:0}:null};
+  $('setup').hidden=true;$('run').hidden=false;work();
+}
+async function work(){
+  running=true;stopped=false;$('stop').hidden=false;$('stop').disabled=false;$('after').hidden=true;$('result').textContent='';
+  let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  const {list,outs,g}=job;
+  if(g)g.list=g.small?list.filter(isPic):list;for(const o of outs)o.list=list;
+  for(const o of [...outs,g])o?.err.clear();
+  const meter=(label,L=list)=>{let b=0;const tot=L.reduce((a,f)=>a+f.size,0)||1;const t0=performance.now();return(add,cur,i)=>{b+=add;const d=(b+cur)/tot,el=(performance.now()-t0)/60000;$('prog').value=d;$('stage').textContent=label;
+    $('line').textContent=`${i}/${L.length} ไฟล์`+(d>.02&&d<1?` เหลือราว ${Math.max(1,Math.ceil(el/d*(1-d)))} นาที`:'')}};
+  try{
+    if(outs.length){
+      const m=meter('กำลังก๊อปลงดิสก์และตรวจทุกไฟล์');m(0,0,0);
+      for(const o of outs)try{o.dir=await o.root.getDirectoryHandle(job.name,{create:true})}catch(e){for(const f of list)o.err.set(f,say(e))}
+      const live=outs.filter(o=>o.dir);let i=0;
+      for(const f of list){if(stopped)break;
+        try{await toDisks(f,live)}catch(e){for(const o of live)if(!o.got.has(f))o.err.set(f,say(e))}
+        m(f.size,0,++i)}
+    }
+    if(g&&!stopped&&g.list.length){
+      const m=meter('กำลังอัปขึ้น Google Drive',g.list),box=await gopen(job.name),kind=g.small?'s':'f';let i=0;m(0,0,0);
+      for(const f of g.list){if(stopped)break;
+        if(!g.got.has(f))try{
+          // อัปจากสำเนาบนดิสก์ที่ตรวจแล้วถ้ามี จะได้ถอดการ์ดได้
+          const h=outs.map(o=>o.got.get(f)).find(Boolean)||f.h,file=await h.getFile();f.md5??=await md5of(file);
+          if(box.md.has(kind+f.md5))g.skip++;
+          else{const up=g.small?await shrink(file):file;await gput(box,f.name.replace(/\.(png|webp)$/i,up===file?'$&':'.jpg'),up,up===file?f.md5:await md5of(up),o=>m(0,o/up.size*f.size,i),f.md5,kind)}
+          g.got.set(f,1);
+        }catch(e){g.err.set(f,say(e));if(e.fatal){for(const x of g.list)if(!g.got.has(x))g.err.set(x,e.message);break}}
+        m(f.size,0,++i)}
+    }
+  }catch(e){if(g&&!stopped)for(const f of g.list)if(!g.got.has(f))g.err.set(f,say(e))}
+  running=false;lock?.release().catch(()=>{});finish();
+}
+function finish(){
+  const {list,outs,g}=job,all=[...outs,...(g?[g]:[])],R=$('result'),done=all.filter(o=>o.got.size===o.list.length),full=done.filter(o=>!o.small);
+  $('stop').hidden=true;$('relog').hidden=true;$('after').hidden=false;$('retry').hidden=done.length===all.length;
+  $('stage').textContent=stopped?'หยุดแล้ว':done.length===all.length?'เสร็จแล้ว':'เสร็จ แต่มีไฟล์ไม่สำเร็จ';$('line').textContent=`โฟลเดอร์ "${job.name}"`;
+  for(const o of all){
+    const ok=o.got.size===o.list.length,d=el('div',null,ok?'good':'bad');d.style.marginBottom='8px';
+    d.append(el('b',`${o.label}: ${ok?'ครบ':'ได้'} ${o.got.size}/${o.list.length} ไฟล์`),el('span',!ok?'':o.small?' ตรวจแล้วอัปครบถ้วน':' ตรวจแล้วตรงกับการ์ดทุกไฟล์'));
+    if(o.skip)d.append(el('span',` (มีอยู่ก่อนแล้ว ${o.skip} ไฟล์)`));
+    if(o.err.size){const u=el('ul');[...o.err].slice(0,20).forEach(([f,w])=>u.append(el('li',`${f.path}: ${w}`)));if(o.err.size>20)u.append(el('li',`และอีก ${o.err.size-20} ไฟล์`));d.append(u)}
+    R.append(d);
+  }
+  const left=files.length-list.length,notes=[],skipG=g?list.length-g.list.length:0;
+  if(skipG)notes.push(`วิดีโอและ RAW ${skipG} ไฟล์ไม่ได้อัปขึ้น Drive เพราะเลือกแบบรูปย่อ`);
+  if(full.length<2)notes.push(full.length?'ต้นฉบับไฟล์เต็มมีครบแค่ที่เดียว อย่าเพิ่งฟอร์แมตการ์ด':'ยังไม่มีที่ไหนเก็บต้นฉบับครบ ห้ามฟอร์แมตการ์ด');
+  if(left)notes.push(`การ์ดยังมีไฟล์ของวันอื่นอีก ${left} ไฟล์ที่ไม่ได้ก๊อป`);
+  if(other)notes.push(`มีไฟล์ชนิดอื่น ${other} ไฟล์ที่โปรแกรมไม่ได้ก๊อป`);
+  R.append(notes.length?el('p',notes.join(' · '),'warn'):el('p','ต้นฉบับครบ 2 ที่ขึ้นไป และครบทั้งการ์ดแล้ว ฟอร์แมตการ์ดในกล้องได้','good'));
+}
+$('stop').onclick=()=>{stopped=true;$('stop').disabled=true;$('stage').textContent='กำลังหยุดหลังไฟล์นี้';wakeup?.()};
+$('retry').onclick=work;
+$('again').onclick=()=>{job=null;src=null;files=[];days=new Map();$('days').textContent='';$('daybtn').hidden=true;$('job').value='';$('srcmsg').textContent='เสียบการ์ดใหม่แล้วเลือกโฟลเดอร์ DCIM';$('run').hidden=true;$('setup').hidden=false;upd()};
+addEventListener('beforeunload',e=>{if(running)e.preventDefault()});
+if(!window.showDirectoryPicker){$('nosup').hidden=false;$('setup').hidden=true}
+upd();
+</script>
+</body>
+</html>
