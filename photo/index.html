@@ -39,6 +39,7 @@ main{padding:16px}
 #intro h1{font-size:28px;margin:0 0 12px}
 #intro button{font-size:19px;padding:12px 24px;margin:14px 0}
 section{margin-bottom:14px;padding:10px 12px 12px;background:var(--panel);border-radius:8px;content-visibility:auto;contain-intrinsic-size:auto 240px}
+section h2 button{margin-left:12px;padding:4px 12px;font-size:14px}
 section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .ph{position:relative;height:180px;min-width:90px;background:#111;border:4px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;padding:0}
@@ -77,13 +78,13 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" disabled>แต่งรูป (เสริม)</button><b>1009 Studio คัดรูป · รุ่น 3</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" disabled>แต่งรูป (เสริม)</button><b>1009 Studio คัดรูป · รุ่น 4</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 3</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 4</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
@@ -126,7 +127,7 @@ const CFG=Object.assign({
 },window.CFG_OVERRIDE||{});
 const OUT='คัดแล้ว',OUT2='แต่งแล้ว';
 const IMG=/\.(jpe?g|png|webp)$/i, RAW=/\.(cr2|cr3|nef|arw|raf|orf|rw2|dng|pef|srw)$/i;
-let root,photos=[],raws=new Map(),order=[],run=0,cur=-1,vurl,eyeNote='',auto=[],ready=false;
+let root,photos=[],raws=new Map(),order=[],run=0,cur=-1,vurl,eyeNote='',auto=[],ready=false,singles=[];
 const stem=p=>p.replace(/\.[^.]+$/,'').toLowerCase();
 const tick=()=>new Promise(r=>setTimeout(r));
 const status=(t,p)=>{$('status').textContent=t;if(p!=null)$('prog').value=p};
@@ -315,7 +316,12 @@ function render(){
   order=[...multi.flat(),...single];
   const box=$('list');box.textContent='';
   multi.forEach((g,i)=>box.append(row(`กลุ่ม ${i+1} · ${g.length} รูป`,g)));
-  if(single.length)box.append(row(`รูปเดี่ยว ไม่คล้ายรูปอื่น · ${single.length} รูป`,single));
+  singles=single;
+  if(single.length){
+    const s=row(`รูปเดี่ยว ไม่คล้ายรูปอื่น · ${single.length} รูป`,single),b=document.createElement('button');
+    b.id='allone';b.onclick=()=>{const on=singles.some(p=>!p.sel);for(const p of singles){p.sel=on;paint(p)}auto=auto.filter(p=>p.sel);starBtn();count();save()};
+    s.firstChild.append(b);box.append(s);
+  }
   if(only&&!order.length)box.textContent='ยังไม่ได้เลือกรูป';
   all.forEach(star);count();
 }
@@ -347,7 +353,7 @@ function pickStars(){
   if(auto.length){for(const p of auto)p.sel=false;status(`ยกเลิกรูปติดดาวแล้ว ${auto.length} รูป รูปที่เลือกเองยังอยู่`);auto=[]}
   else{
     auto=photos.filter(p=>p.best&&!p.grp.some(q=>q.sel));for(const p of auto)p.sel=true;
-    status(auto.length?`เลือกรูปติดดาวให้แล้ว ${auto.length} รูป รูปเดี่ยวและกลุ่มที่ไม่มีดาวต้องเลือกเอง`:'ไม่มีรูปติดดาวให้เลือกเพิ่ม');
+    status(auto.length?`เลือกรูปติดดาวให้แล้ว ${auto.length} รูป รูปเดี่ยวกดเลือกได้ที่ท้ายหน้า กลุ่มที่ไม่มีดาวต้องเลือกเอง`:'ไม่มีรูปติดดาวให้เลือกเพิ่ม');
   }
   save();render();starBtn();
 }
@@ -357,7 +363,7 @@ function toggle(p){
 function save(){
   try{localStorage.setItem('pick:'+root.name,JSON.stringify(photos.filter(p=>p.sel).map(p=>p.path)))}catch{}
 }
-function count(){const n=photos.filter(p=>p.sel).length;$('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=$('edit').disabled=!n}
+function count(){const a=$('allone');if(a)a.textContent=singles.every(p=>p.sel)?'ยกเลิกรูปเดี่ยวทั้งหมด':`เลือกรูปเดี่ยวทั้งหมด ${singles.length} รูป`;const n=photos.filter(p=>p.sel).length;$('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=$('edit').disabled=!n}
 
 async function show(i){
   if(i<0||i>=order.length)return;cur=i;const p=order[i];
