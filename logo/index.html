@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>1009 Studio โลโก้และย่อรูป</title>
+<title>1009 Studio ครอป ย่อรูป โลโก้</title>
 <style>
 :root{--bg:#1d1f21;--panel:#282b2e;--line:#3c4044;--text:#eceae6;--dim:#a5a8aa;--pick:#f2b632}
 *{box-sizing:border-box}html,body{height:100%}
@@ -15,25 +15,32 @@ button:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}butto
 label{display:block;font-size:14px}label.c{display:flex;gap:9px;align-items:center;font-size:16px;font-weight:600}.c input{width:20px;height:20px;accent-color:var(--pick)}
 input[type=range]{width:100%;accent-color:var(--pick)}select{width:100%;margin-top:3px}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;display:flex;flex-direction:column;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{font-size:14px;padding:6px 10px}#cv.crop{touch-action:none}
 .nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 @media(max-width:800px){body{display:block}#pic{height:50vh}aside{height:auto}}
 </style></head><body>
 <div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div>
 <aside>
-  <h1>โลโก้และย่อรูป</h1><p class="sub">1009 Studio · รุ่น 6</p>
+  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 7</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <div class="nav"><button id="prev" disabled>←</button><span id="nm"></span><button id="next" disabled>→</button></div>
-  <fieldset><label class="c"><input type="checkbox" id="useLogo" checked> ใส่โลโก้</label>
+  <fieldset><label class="c"><input type="checkbox" id="useCrop"> ครอปรูป</label>
+    <div id="cropset" hidden>
+    <label>สัดส่วน<select id="ratio"><option value="free">อิสระ ไม่ล็อก</option><option value="16:9">16:9 จอทีวี วิดีโอ</option><option value="3:2">3:2 อัดรูป 4×6 นิ้ว</option><option value="1:1">1:1 สี่เหลี่ยมจัตุรัส</option><optgroup label="อื่นๆ"><option value="4:3">4:3</option><option value="5:4p">4:5 แนวตั้ง (โพสต์เฟซบุ๊ก ไอจี)</option><option value="7:5">5×7 นิ้ว</option><option value="5:4">8×10 นิ้ว</option></optgroup></select></label>
+    <p class="dim" style="margin:8px 0">ลากในกรอบเพื่อเลื่อน ลากมุมเพื่อย่อขยาย แต่ละรูปจำกรอบของตัวเอง กด Enter เพื่อไปรูปถัดไป ยังไม่ตัดจริงจนกว่าจะกดเริ่มทำ</p>
+    <div class="btns"><button id="nextcrop" class="main" style="width:100%;font-size:16px;padding:9px">เสร็จรูปนี้ ไปรูปถัดไป →</button><button id="flip">สลับตั้ง/นอน</button><button id="undo">คืนกรอบรูปนี้</button><button id="same">ใช้กรอบนี้กับทุกรูป</button></div></div>
+  </fieldset>
+  <fieldset><label class="c"><input type="checkbox" id="useSize" checked> ย่อรูป</label>
+    <label>ขนาดไฟล์ต่อรูป<select id="max"><option value="2">ไม่เกิน 2 MB (แนะนำ)</option><option value="1">ไม่เกิน 1 MB</option><option value="4">ไม่เกิน 4 MB</option></select></label>
+  </fieldset>
+  <fieldset><label class="c"><input type="checkbox" id="useLogo"> ใส่โลโก้</label>
     <label>ตำแหน่ง<select id="pos"><option value="br">ขวาล่าง</option><option value="bl">ซ้ายล่าง</option><option value="bc">กลางล่าง</option><option value="tr">ขวาบน</option><option value="tl">ซ้ายบน</option></select></label>
     <label>ขนาด<input type="range" id="size" min="5" max="35" value="14"></label>
     <label>ความเข้ม<input type="range" id="op" min="20" max="100" value="90"></label>
     <button id="own">ใช้ไฟล์โลโก้อื่น</button><input type="file" id="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" hidden>
   </fieldset>
-  <fieldset><label class="c"><input type="checkbox" id="useSize" checked> ย่อรูป</label>
-    <label>ขนาดไฟล์ต่อรูป<select id="max"><option value="2">ไม่เกิน 2 MB (แนะนำ)</option><option value="1">ไม่เกิน 1 MB</option><option value="4">ไม่เกิน 4 MB</option></select></label>
-  </fieldset>
-  <button id="go" class="main" disabled>เริ่มทำ</button><button id="stop" hidden>หยุด</button>
+  <button id="go" class="main" disabled>เริ่มทำ</button><button id="only" disabled>ทำเฉพาะรูปนี้</button><button id="stop" hidden>หยุด</button>
   <progress id="prog" value="0" hidden></progress><p id="msg" role="status" class="dim">ได้ไฟล์ใหม่ในโฟลเดอร์ "ส่งลูกค้า" รูปเดิมไม่ถูกแก้</p>
 </aside>
 <script>
@@ -65,9 +72,9 @@ function exifSeg(buf){
 }
 
 const canvas=(w,h)=>{const c=new OffscreenCanvas(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));return[c,c.getContext('2d')]};
-const S=['pos','size','op','max'],C=['useLogo','useSize'];
+const S=['pos','size','op','max','ratio'],C=['useLogo','useSize','useCrop'];
 try{const o=JSON.parse(localStorage.getItem('logoset')||'{}');for(const k of S)if(o[k])$(k).value=o[k];for(const k of C)if(k in o)$(k).checked=o[k]}catch{}
-function changed(){try{localStorage.setItem('logoset',JSON.stringify(Object.fromEntries([...S.map(k=>[k,$(k).value]),...C.map(k=>[k,$(k).checked])])))}catch{}draw();ui()}
+function changed(){try{localStorage.setItem('logoset',JSON.stringify(Object.fromEntries([...S.map(k=>[k,$(k).value]),...C.map(k=>[k,$(k).checked])])))}catch{}draw();ui();label()}
 for(const k of [...S,...C])$(k).oninput=changed;
 async function setLogo(b){const i=new Image(),u=URL.createObjectURL(b);i.src=u;await i.decode();logo=i;draw();ui()}
 fetch('logo.webp').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(setLogo).catch(()=>{$('msg').textContent='โหลดโลโก้ไม่ได้ เช็คอินเทอร์เน็ต แล้วรีเฟรช'});
@@ -78,18 +85,95 @@ function stampLogo(x,W,H){
   x.save();x.globalAlpha=$('op').value/100;x.imageSmoothingQuality='high';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=h*.04;
   x.drawImage(logo,p[1]==='l'?m:p[1]==='r'?W-w-m:(W-w)/2,p[0]==='t'?m:H-h-m,w,h);x.restore();
 }
-function draw(){if(!bm)return;const c=$('cv');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);stampLogo(x,c.width,c.height)}
+
+/* ---------- ครอป: กรอบเก็บเป็นสัดส่วน 0-1 ของรูป ใช้ได้กับทุกความละเอียด ---------- */
+let base=null;                       // กรอบที่สั่งใช้กับทุกรูป
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function ratioOf(f,W,H){             // กว้าง/สูงที่ต้องการ หรือ null ถ้าอิสระ
+  const v=$('ratio').value;if(v==='free')return null;
+  const [a,b]=v.split(':').map(parseFloat);let R=a/b;
+  if(v.endsWith('p')||W<H)R=1/R;
+  return flipOf(f,W,H)?1/R:R;
+}
+const baseFor=(f,W,H)=>base&&!f.solo&&base.land===(W>=H)?base:null;
+const flipOf=(f,W,H)=>f.flip??baseFor(f,W,H)?.flip??false;
+const keyOf=(f,W,H)=>$('ratio').value+(flipOf(f,W,H)?'f':'');
+function fit(c,R,W,H){               // จัดกรอบให้ได้สัดส่วน R รอบจุดกลางเดิม พื้นที่ใกล้เคียงเดิม
+  const area=c.w*W*c.h*H;let w=Math.sqrt(area*R),h=w/R;const k=Math.min(1,W/w,H/h);w=w*k/W;h=h*k/H;
+  return{x:clamp(c.x+c.w/2-w/2,0,1-w),y:clamp(c.y+c.h/2-h/2,0,1-h),w,h};
+}
+function rectOf(f,W,H){
+  const R=ratioOf(f,W,H),own=f.crop||(f.flip==null?baseFor(f,W,H)?.crop:null);
+  if(own)return own.k===keyOf(f,W,H)||!R?own:fit(own,R,W,H);
+  if(!R)return{x:0,y:0,w:1,h:1};
+  const w=Math.min(W,H*R),h=w/R;return{x:(1-w/W)/2,y:(1-h/H)/2,w:w/W,h:h/H};
+}
+function saveCrops(){try{localStorage.setItem('crop:'+root.name,JSON.stringify({base,f:Object.fromEntries(list.filter(f=>f.crop||f.flip!=null||f.solo).map(f=>[f.path,{crop:f.crop,flip:f.flip,solo:f.solo}]))}))}catch{}}
+function draw(){
+  if(!bm)return;const c=$('cv'),W=c.width=bm.width,H=c.height=bm.height,x=c.getContext('2d'),on=$('useCrop').checked;
+  x.drawImage(bm,0,0);c.classList.toggle('crop',on);if(!on){$('pic').style.cursor='';stampLogo(x,W,H);return}
+  const q=rectOf(list[cur],W,H),X=q.x*W,Y=q.y*H,w=q.w*W,h=q.h*H,u=W/(c.getBoundingClientRect().width||W);
+  x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.translate(X,Y);stampLogo(x,w,h);x.restore();
+  x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,W,Y);x.fillRect(0,Y+h,W,H-Y-h);x.fillRect(0,Y,X,h);x.fillRect(X+w,Y,W-X-w,h);
+  x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=u;x.beginPath();for(const t of[1/3,2/3]){x.moveTo(X+w*t,Y);x.lineTo(X+w*t,Y+h);x.moveTo(X,Y+h*t);x.lineTo(X+w,Y+h*t)}x.stroke();
+  x.strokeStyle='#f2b632';x.lineWidth=2*u;x.strokeRect(X,Y,w,h);x.fillStyle='#f2b632';const d=7*u;
+  for(const a of[X,X+w])for(const b of[Y,Y+h])x.fillRect(clamp(a-d,0,W-2*d),clamp(b-d,0,H-2*d),2*d,2*d);
+}
+let drag=null;
+function hit(e){
+  const c=$('cv'),b=c.getBoundingClientRect(),q=rectOf(list[cur],c.width,c.height),px=(e.clientX-b.left)/b.width,py=(e.clientY-b.top)/b.height,tx=22/b.width,ty=22/b.height;
+  const near=(v,a,t)=>Math.abs(v-a)<t,inX=px>q.x-tx&&px<q.x+q.w+tx,inY=py>q.y-ty&&py<q.y+q.h+ty;
+  let hx=near(px,q.x,tx)?-1:near(px,q.x+q.w,tx)?1:0,hy=near(py,q.y,ty)?-1:near(py,q.y+q.h,ty)?1:0;
+  if(!inX||!inY)return null;
+  if($('ratio').value!=='free'&&!(hx&&hy))hx=hy=0;     // สัดส่วนตายตัว ย่อขยายจากมุมเท่านั้น
+  return{px,py,q:{...q},hx,hy};
+}
+const cur4=h=>!h?'default':h.hx&&h.hy?(h.hx===h.hy?'nwse-resize':'nesw-resize'):h.hx?'ew-resize':h.hy?'ns-resize':'move';
+$('pic').onpointerdown=e=>{if(!$('useCrop').checked||busy||!bm)return;drag=hit(e);if(drag){$('pic').setPointerCapture(e.pointerId);e.preventDefault()}};
+$('pic').onpointermove=e=>{
+  if(!$('useCrop').checked||busy||!bm)return;if(!drag){$('pic').style.cursor=cur4(hit(e));return}
+  const c=$('cv'),b=c.getBoundingClientRect(),dx=(e.clientX-b.left)/b.width-drag.px,dy=(e.clientY-b.top)/b.height-drag.py,o=drag.q,{hx,hy}=drag,f=list[cur],R=ratioOf(f,c.width,c.height),M=.08;let q;
+  if(!hx&&!hy)q={...o,x:clamp(o.x+dx,0,1-o.w),y:clamp(o.y+dy,0,1-o.h)};
+  else if(R){
+    const g=c.width/(R*c.height),ax=hx>0?o.x:o.x+o.w,ay=hy>0?o.y:o.y+o.h;            // มุมตรงข้ามอยู่กับที่
+    let w=Math.max(o.w+dx*hx,(o.h+dy*hy)/g);w=clamp(w,Math.max(M,M/g),Math.min(hx>0?1-ax:ax,(hy>0?1-ay:ay)/g));const h=w*g;
+    q={x:hx>0?ax:ax-w,y:hy>0?ay:ay-h,w,h};
+  }else{
+    let x0=o.x,x1=o.x+o.w,y0=o.y,y1=o.y+o.h;
+    if(hx<0)x0=clamp(x0+dx,0,x1-M);if(hx>0)x1=clamp(x1+dx,x0+M,1);if(hy<0)y0=clamp(y0+dy,0,y1-M);if(hy>0)y1=clamp(y1+dy,y0+M,1);
+    q={x:x0,y:y0,w:x1-x0,h:y1-y0};
+  }
+  f.crop={...q,k:keyOf(f,c.width,c.height)};draw();label();
+};
+$('pic').onpointerup=$('pic').onpointercancel=()=>{if(drag){drag=null;saveCrops()}};
+$('flip').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rectOf(f,W,H);f.flip=!flipOf(f,W,H);
+  f.crop=$('ratio').value==='free'?{...fit(q,(q.h*H)/(q.w*W),W,H),k:keyOf(f,W,H)}:null;saveCrops();draw();label()};
+$('undo').onclick=()=>{const f=list[cur];if(!f)return;f.crop=null;f.flip=false;f.solo=true;saveCrops();draw();label()};
+$('same').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rectOf(f,W,H);base={crop:{...q,k:keyOf(f,W,H)},flip:flipOf(f,W,H),land:W>=H};
+  for(const g of list){g.crop=null;g.flip=undefined;g.solo=false}saveCrops();draw();label();$('msg').textContent=`ใช้กรอบนี้กับรูป${base.land?'แนวนอน':'แนวตั้ง'}ทุกรูปแล้ว รูป${base.land?'แนวตั้ง':'แนวนอน'}ใช้สัดส่วนเดียวกันแบบกึ่งกลาง ปรับทีละรูปต่อได้`};
+function label(){const f=list[cur];$('nm').textContent=f?`${f.name} (${cur+1}/${list.length})${$('useCrop').checked&&f.crop?' ✓ ครอปแล้ว':''}`:''}
+function nextCrop(){if(busy||!list.length)return;if(cur<list.length-1)show(cur+1);else $('msg').textContent='ถึงรูปสุดท้ายแล้ว กด "เริ่มทำ" ได้เลย'}
+$('nextcrop').onclick=()=>{nextCrop();$('nextcrop').blur()};
+/* คืนคีย์บอร์ดให้รูปหลังกดปุ่มหรือเลือกสัดส่วน Enter กับลูกศรจะได้ใช้ต่อได้ทันที */
+document.querySelector('aside').addEventListener('click',e=>{if(e.detail&&e.target.closest('button,input[type=checkbox]'))document.activeElement?.blur()});
+$('ratio').addEventListener('change',()=>$('ratio').blur());
+addEventListener('keydown',e=>{if(e.key==='Enter'&&$('useCrop').checked&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName))nextCrop()});
+addEventListener('resize',()=>draw());
+
 async function show(i){
-  if(i<0||i>=list.length)return;cur=i;const f=list[i];$('nm').textContent=`${f.name} (${i+1}/${list.length})`;ui();
-  try{const b=await createImageBitmap(await f.h.getFile(),{resizeWidth:1600,resizeQuality:'medium'});if(cur!==i||list[i]!==f)return b.close();bm?.close();bm=b;$('cv').hidden=false;$('empty').hidden=true;draw()}
+  if(i<0||i>=list.length)return;cur=i;const f=list[i];label();ui();
+  try{const b=await createImageBitmap(await f.h.getFile(),{resizeWidth:1600,resizeQuality:'medium'});if(cur!==i||list[i]!==f)return b.close();bm?.close();bm=b;$('cv').hidden=false;$('empty').hidden=true;draw();ui()}
   catch{$('msg').textContent=`เปิดรูป ${f.name} ไม่ได้`}
 }
-function ui(){$('prev').disabled=cur<=0;$('next').disabled=cur>=list.length-1;$('go').disabled=busy||!list.length||!($('useLogo').checked||$('useSize').checked)||($('useLogo').checked&&!logo);$('go').textContent=list.length?`เริ่มทำ ${list.length} รูป`:'เริ่มทำ';$('open').disabled=busy}
-async function walk(d,out){for await(const[n,h]of d.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory'){if(!/^(ส่งลูกค้า|คัดแล้ว|แต่งแล้ว)/.test(n))await walk(h,out)}else if(/\.(jpe?g|png|webp)$/i.test(n))out.push({name:n,h})}}
+function ui(){$('cropset').hidden=!$('useCrop').checked;$('only').disabled=busy||!bm;$('prev').disabled=cur<=0;$('next').disabled=cur>=list.length-1;$('go').disabled=busy||!list.length||!($('useLogo').checked||$('useSize').checked||$('useCrop').checked)||($('useLogo').checked&&!logo);$('go').textContent=list.length?`เริ่มทำ ${list.length} รูป`:'เริ่มทำ';$('open').disabled=busy}
+async function walk(d,out,path=''){for await(const[n,h]of d.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory'){if(!/^(ส่งลูกค้า|คัดแล้ว|แต่งแล้ว)/.test(n))await walk(h,out,path+n+'/')}else if(/\.(jpe?g|png|webp)$/i.test(n))out.push({name:n,h,path:path+n})}}
 async function openDir(h){
   const my=++run,l=[];root=h;$('info').textContent='กำลังอ่านรายชื่อ…';
   try{await walk(h,l)}catch(e){$('info').textContent='อ่านโฟลเดอร์ไม่ได้: '+e.message;return}
-  if(my!==run)return;list=l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));cur=0;bm?.close();bm=null;$('cv').hidden=true;$('empty').hidden=false;
+  if(my!==run)return;base=null;
+  let sv={};try{sv=JSON.parse(localStorage.getItem('crop:'+h.name)||'{}')}catch{}
+  base=sv.base||null;for(const f of l)Object.assign(f,sv.f?.[f.path]);
+  list=l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));cur=0;bm?.close();bm=null;$('cv').hidden=true;$('empty').hidden=false;
   $('info').textContent=list.length?`"${h.name}" ${list.length} รูป`:`"${h.name}" ไม่มีรูป JPG, PNG หรือ WebP`;$('nm').textContent='';ui();show(0);
 }
 window.receive=h=>{if(busy)return false;openDir(h);return true};
@@ -97,35 +181,37 @@ $('open').onclick=async()=>{if(!window.showDirectoryPicker){$('msg').textContent
   try{await openDir(await showDirectoryPicker({id:'pics',mode:'readwrite'}))}catch(e){if(e.name!=='AbortError')$('msg').textContent='เปิดโฟลเดอร์ไม่ได้: '+e.message}};
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
-async function make(file){
+async function make(file,f){
   const shrink=$('useSize').checked,MAX=+$('max').value*1e6;
-  if(shrink&&!$('useLogo').checked&&file.size<=MAX&&/jpe?g$/i.test(file.name))return file;
-  const b=await createImageBitmap(file);let edge=shrink?({1:2400,2:3600,4:5000})[$('max').value]:Infinity,out;
-  try{for(const q of shrink?[.9,.84,.78,.72,.66,.6]:[.95]){
-    const k=Math.min(1,edge/Math.max(b.width,b.height)),[c,x]=canvas(b.width*k,b.height*k);
-    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);stampLogo(x,c.width,c.height);
-    out=await c.convertToBlob({type:'image/jpeg',quality:q});if(!shrink||out.size<=MAX)break;edge*=.94}
+  const cut=$('useCrop').checked;
+  if(shrink&&!cut&&!$('useLogo').checked&&file.size<=MAX&&/jpe?g$/i.test(file.name))return file;
+  const b=await createImageBitmap(file),q=cut?rectOf(f,b.width,b.height):{x:0,y:0,w:1,h:1},SX=Math.round(q.x*b.width),SY=Math.round(q.y*b.height),SW=Math.max(1,Math.min(b.width-SX,Math.round(q.w*b.width))),SH=Math.max(1,Math.min(b.height-SY,Math.round(q.h*b.height)));let edge=shrink?({1:2400,2:3600,4:5000})[$('max').value]:Infinity,out;
+  try{for(const jq of shrink?[.9,.84,.78,.72,.66,.6]:[.95]){
+    const k=Math.min(1,edge/Math.max(SW,SH)),[c,x]=canvas(SW*k,SH*k);
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(b,SX,SY,SW,SH,0,0,c.width,c.height);stampLogo(x,c.width,c.height);
+    out=await c.convertToBlob({type:'image/jpeg',quality:jq});if(!shrink||out.size<=MAX)break;edge*=.94}
   }finally{b.close()}
   const seg=exifSeg(await file.slice(0,262144).arrayBuffer());return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
 }
 const say=e=>e.name==='QuotaExceededError'?'ดิสก์เต็ม':e.name==='NotFoundError'?'หาไฟล์ไม่เจอ ดิสก์อาจหลุด':e.message;
-$('go').onclick=async()=>{
+$('go').onclick=()=>start(list);$('only').onclick=()=>start([list[cur]]);
+async function start(todo){
   busy=true;halt=false;ui();$('stop').hidden=$('prog').hidden=false;document.querySelectorAll('fieldset').forEach(f=>f.disabled=true);
   let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
   const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`${OUT} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}`;
   let ok=0,big=0;const bad=[],used=new Map(),t0=performance.now();
   try{
     const out=await root.getDirectoryHandle(name,{create:true});
-    for(const f of list){if(halt)break;
-      try{const b=await make(await f.h.getFile()),s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);
+    for(const f of todo){if(halt)break;
+      try{const b=await make(await f.h.getFile(),f),s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);
         const w=await(await out.getFileHandle(s+(n>1?`_ซ้ำ${n}`:'')+'.jpg',{create:true})).createWritable();await w.write(b);await w.close();ok++;big+=b.size;
       }catch(e){console.error(e);bad.push(`${f.name}: ${say(e)}`);if(e.name==='QuotaExceededError')break}
-      const n=ok+bad.length;$('prog').value=n/list.length;$('msg').textContent=`${n}/${list.length} เหลือราว ${Math.max(1,Math.ceil((performance.now()-t0)/n*(list.length-n)/60000))} นาที`;await tick();
+      const n=ok+bad.length;$('prog').value=n/todo.length;$('msg').textContent=`${n}/${todo.length} เหลือราว ${Math.max(1,Math.ceil((performance.now()-t0)/n*(todo.length-n)/60000))} นาที`;await tick();
     }
-    $('msg').textContent=`${halt?'หยุดแล้ว ได้':'เสร็จแล้ว'} ${ok}/${list.length} รูป เฉลี่ย ${(big/Math.max(1,ok)/1e6).toFixed(1)} MB ต่อรูป อยู่ในโฟลเดอร์ "${name}" ข้างในโฟลเดอร์รูปเดิม`+(bad.length?` ไม่สำเร็จ ${bad.length} รูป: ${bad.slice(0,5).join(', ')}`:'');
+    $('msg').textContent=`${halt?'หยุดแล้ว ได้':'เสร็จแล้ว'} ${ok}/${todo.length} รูป เฉลี่ย ${(big/Math.max(1,ok)/1e6).toFixed(1)} MB ต่อรูป อยู่ในโฟลเดอร์ "${name}" ข้างในโฟลเดอร์รูปเดิม`+(bad.length?` ไม่สำเร็จ ${bad.length} รูป: ${bad.slice(0,5).join(', ')}`:'');
   }catch(e){$('msg').textContent='สร้างโฟลเดอร์ไม่ได้: '+say(e)}
   lock?.release().catch(()=>{});busy=false;$('stop').hidden=$('prog').hidden=true;document.querySelectorAll('fieldset').forEach(f=>f.disabled=false);ui();
-};
+}
 $('stop').onclick=()=>{halt=true};
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
 ui();
