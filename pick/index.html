@@ -8,14 +8,17 @@ body{margin:0;background:#1d1f21;color:#eceae6;font:17px/1.5 "Sarabun","Noto San
 button{font:inherit;color:inherit;background:#33373a;border:0;border-radius:8px;padding:11px 18px;min-height:46px;cursor:pointer}
 button:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}button:disabled{opacity:.45}
 .y{background:#f2b632;color:#1d1f21;font-weight:700}
-#top{position:sticky;top:0;z-index:5;background:#141516;padding:10px 14px 0}
+#head{background:#141516;padding:12px 14px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}#head .who{flex:1 1 200px}#thanks{margin:0;color:#f2d48a;font-size:16px;line-height:1.45;text-wrap:balance}
+#top{position:sticky;top:0;z-index:5;background:#141516;padding:4px 14px 0}
+#act{display:flex;gap:10px;margin:8px 0 4px}#act button{flex:1;padding-inline:8px}#act #done{flex:1.4}@media(min-width:700px){#act button,#act #done{flex:none;min-width:190px}}
+#save{display:block;min-height:22px;font-size:14px;line-height:22px;color:#a5a8aa}
 .who{display:flex;align-items:center;gap:10px}.who img{height:38px}.who b{display:block;line-height:1.25;overflow-wrap:anywhere}.who small{color:#a5a8aa}
-.cnt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:8px}
+.cnt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px}
 .cnt strong{font-size:27px;line-height:1.2;color:#f2b632;font-variant-numeric:tabular-nums}.cnt.full #left{color:#f2b632;font-weight:700}
-.bar{height:7px;border-radius:9px;background:#33373a;overflow:hidden;margin:5px 0 8px}.bar i{display:block;height:100%;width:0;background:#f2b632;transition:width .2s}
+.bar{height:7px;border-radius:9px;background:#33373a;overflow:hidden;margin:5px 0 3px}.bar i{display:block;height:100%;width:0;background:#f2b632;transition:width .2s}
 .tabs{display:flex;margin:0 -14px}.tabs button{flex:1;background:none;border-radius:0;border-bottom:3px solid transparent;padding:8px 4px;color:#a5a8aa}.tabs .on{color:#eceae6;border-color:#f2b632;font-weight:700}
 #hint{margin:0;padding:10px 14px 2px;color:#a5a8aa;font-size:15px}
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 4px 120px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 4px 40px}
 @media(min-width:700px){#grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));padding-inline:14px;gap:7px}}
 .p{position:relative;aspect-ratio:1;background:#2a2d30;border-radius:5px;overflow:hidden}
 .p .pick{position:absolute;inset:0;width:100%;height:100%;padding:0;border-radius:5px;background:none}
@@ -25,8 +28,6 @@ button:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}button:disable
 .p.s .tick::after{content:"";position:absolute;left:8px;top:3px;width:7px;height:13px;border:solid #1d1f21;border-width:0 3px 3px 0;transform:rotate(45deg)}
 .p .big{position:absolute;right:0;bottom:0;width:46px;height:46px;min-height:0;padding:0;background:none;display:grid;place-items:center}
 .p .big span{width:32px;height:32px;border-radius:50%;background:#000a;display:grid;place-items:center}
-#foot{position:fixed;inset:auto 0 0;z-index:5;background:#141516;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
-#foot span{flex:1;font-size:15px;color:#a5a8aa}
 .empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#a5a8aa}
 #view{position:fixed;inset:0;z-index:9;background:#0d0e0f;display:flex;flex-direction:column}[hidden]{display:none!important}
 #stage{flex:1;min-height:0;display:grid;place-items:center;position:relative;touch-action:pan-y}#stage canvas{max-width:100%;max-height:100%;position:absolute;inset:0;margin:auto}
@@ -39,21 +40,22 @@ dialog h2{margin:0 0 8px;font-size:21px;line-height:1.35}dialog p{margin:0 0 18p
 </style></head><body>
 <div id="gate"><img src="../logo/logo.webp" alt="พันเก้า สตูดิโอ"><p id="gmsg" role="status">กำลังเปิดรูปของคุณ รอสักครู่</p><button id="gagain" class="y" hidden>ลองใหม่</button></div>
 <div id="app" hidden>
+  <div id="head"><div class="who"><img src="../logo/logo.webp" alt=""><div><b id="name"></b><small>พันเก้า สตูดิโอ</small></div></div><p id="thanks">ร้านพันเก้า สตูดิโอ ขอขอบคุณทุกท่านที่ให้ความไว้วางใจ</p></div>
   <div id="top">
-    <div class="who"><img src="../logo/logo.webp" alt=""><div><b id="name"></b><small>พันเก้า สตูดิโอ</small></div></div>
     <div class="cnt" id="cnt"><strong id="num"></strong><span id="left" role="status"></span></div>
     <div class="bar"><i id="bar"></i></div>
+    <span id="save" role="status"></span>
+    <div id="act"><button id="clear">ยกเลิกทั้งหมด</button><button class="y" id="done">เลือกเสร็จแล้ว</button></div>
     <div class="tabs"><button data-t="all"></button><button data-t="sel"></button><button data-t="not"></button></div>
   </div>
   <div id="lock" hidden><b>ยืนยันเรียบร้อยแล้ว ขอบคุณค่ะ</b><br>ร้านได้รับรายการของคุณแล้ว ถ้าอยากเปลี่ยนรูป แจ้งร้านให้เปิดให้เลือกใหม่ได้</div>
   <p id="hint">แตะรูปเพื่อเลือก แตะอีกครั้งเพื่อเอาออก กดแว่นขยายเพื่อดูรูปใหญ่</p>
   <div id="grid"></div>
-  <div id="foot"><span id="save" role="status"></span><button class="y" id="done">เลือกเสร็จแล้ว</button></div>
 </div>
 <div id="view" hidden><div id="vtop"><span id="vn"></span><button id="vx">ปิด</button></div><div id="stage"><span id="vload">กำลังโหลด</span><canvas id="cv"></canvas></div>
   <div id="vbot"><button id="vp" aria-label="รูปก่อนหน้า">ก่อน</button><button id="vpick"></button><button id="vnx" aria-label="รูปถัดไป">ถัดไป</button></div></div>
 <dialog id="dlg"><h2 id="dt"></h2><p id="dm"></p><div id="db"></div></dialog>
-<script src="api.js?v=4"></script>
+<script src="api.js?v=5"></script>
 <script>
 G=(Q.get('g')||'').replace(/[^\w-]/g,'')||SHOP;
 const J=(Q.get('j')||'').replace(/[^A-Za-z0-9]/g,''),KEY='pick_'+J;
@@ -98,7 +100,7 @@ function paint(){
   const T={all:`ทั้งหมด ${files.length}`,sel:`เลือกแล้ว ${n}`,not:`ยังไม่เลือก ${files.length-n}`};
   document.querySelectorAll('.tabs button').forEach(b=>{b.textContent=T[b.dataset.t];b.classList.toggle('on',b.dataset.t===tab)});
   document.querySelectorAll('.p').forEach(p=>{const s=sel.has(p.dataset.p);p.classList.toggle('s',s);p.firstChild.setAttribute('aria-pressed',s)});
-  $('lock').hidden=open;$('foot').hidden=!open;$('hint').hidden=!open;
+  $('lock').hidden=open;$('act').hidden=$('save').hidden=!open;$('clear').disabled=!n;$('hint').hidden=!open;
   $('save').textContent=bad?'ยังส่งไม่ได้ กำลังลองใหม่':ops.size||saving?'กำลังบันทึก':n?'บันทึกแล้ว ปิดแล้วกลับมาเลือกต่อได้':'';
   if(!$('view').hidden)vpaint();
 }
@@ -128,6 +130,9 @@ addEventListener('visibilitychange',async()=>{if(document.hidden){if(ops.size)pu
 setInterval(async()=>{if(open||document.hidden||!files.length)return;try{const r=await call('clientSync',J);if(!open&&r.state==='open'){take(r);tab='all';draw();ask('เลือกรูปใหม่ได้แล้ว','ร้านเปิดให้แล้ว รูปที่เลือกไว้เดิมยังอยู่ เอาออกหรือเพิ่มได้เลย',[['เริ่มเลือก',1,'y']])}}catch{}},12000);
 addEventListener('online',()=>ops.size&&later(0));
 
+$('clear').onclick=async()=>{const n=sel.size;if(!n||!open)return;
+  if(await ask('ยกเลิกรูปที่เลือกทั้งหมด?',`เอาออกทั้ง ${n} รูป แล้วเริ่มเลือกใหม่ตั้งแต่ต้น`,[[`ยกเลิกทั้ง ${n} รูป`,1,'y'],['ไม่ยกเลิก',0]])!==1||!open)return;
+  for(const k of sel)ops.set(k,0);sel.clear();keep();tab='all';draw();scrollTo(0,0);later(300)};
 $('done').onclick=async()=>{
   const n=sel.size;if(!n)return ask('ยังไม่ได้เลือกรูป','แตะรูปที่ชอบก่อน แล้วค่อยกดปุ่มนี้',[['ตกลง',1,'y']]);
   const v=await ask(n<limit?`เลือกไว้ ${n} จาก ${limit} รูป`:`เลือกครบ ${n} รูปแล้ว`,(n<limit?`ยังเลือกเพิ่มได้อีก ${limit-n} รูป\n`:'')+'ยืนยันแล้วจะแก้เองไม่ได้ ต้องแจ้งร้านให้เปิดให้ใหม่',[[`ยืนยัน ${n} รูปนี้`,1,'y'],['ดูรูปที่เลือกอีกครั้ง',2],['เลือกต่อ',0]]);
