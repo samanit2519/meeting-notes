@@ -16,31 +16,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .bar{height:8px;border-radius:9px;background:#17181a;overflow:hidden;margin:8px 0 12px}.bar i{display:block;height:100%;background:#f2b632}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:start}.n{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
+#cull{position:fixed;inset:0;z-index:8;background:#1d1f21;display:flex;flex-direction:column}#cull div{display:flex;padding:8px 14px;background:#0d0e0f}#cull iframe{flex:1;border:0;width:100%}
 dialog{border:0;border-radius:14px;background:#2a2d30;color:#eceae6;width:calc(100% - 28px);max-width:430px;padding:22px;max-height:92vh;overflow:auto}dialog::backdrop{background:#000b}dialog.wide{max-width:960px}
 dialog p{white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}#qr{background:#fff;padding:14px;border-radius:10px;width:max-content;margin:0 auto 14px}
 #sel{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:12px 0}#sel figure{margin:0;font-size:12px;color:#a5a8aa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sel img{width:100%;aspect-ratio:1;object-fit:cover;background:#17181a;border-radius:6px;display:block}#sel img:not([src]){visibility:hidden}
 </style></head><body><div class="w">
-<div class="hd"><div><h1>ลูกค้าเลือกรูป</h1><small id="ver"></small></div><button id="ref" hidden>รีเฟรช</button></div>
+<div class="hd"><div><h1 id="h1">ลูกค้าเลือกรูป</h1><small id="ver"></small></div><button id="ref" hidden>รีเฟรช</button></div>
 
 <form class="c" id="fset" hidden><h2>เชื่อมกับ Google ครั้งแรก</h2><label>วางลิงก์โปรแกรมจาก Apps Script (ลงท้ายด้วย /exec)<input id="gurl" autocomplete="off" required placeholder="https://script.google.com/macros/s/.../exec"></label><button class="y">เชื่อมต่อ</button><p class="m" id="gerr" role="alert"></p></form>
 <form class="c" id="flog" hidden><h2 id="lt"></h2><label><span id="ll"></span><input id="pin" type="password" minlength="6" required autocomplete="current-password"></label><label id="l2">พิมพ์รหัสอีกครั้ง<input id="pin2" type="password" autocomplete="new-password"></label><button class="y" id="lb"></button> <button type="button" class="r" id="chg">เปลี่ยนลิงก์โปรแกรม</button><p class="m" id="lerr" role="alert"></p></form>
 
 <div id="main" hidden>
-<form class="c" id="fnew"><h2>สร้างงานใหม่</h2>
-<label>ชื่องาน (ลูกค้าเห็นชื่อนี้)<input id="nn" maxlength="100" placeholder="เช่น งานแต่ง ต้น กับ ฝน"></label>
+<form class="c" id="fnew"><h2 id="h2">สร้างงานใหม่</h2>
+<label><span id="nh">ชื่องาน (ลูกค้าเห็นชื่อนี้)</span><input id="nn" maxlength="100" placeholder="เช่น งานแต่ง ต้น กับ ฝน"></label>
 <label>ลิงก์โฟลเดอร์ใน Google Drive ที่อัปรูปครบแล้ว<input id="nl" required autocomplete="off" placeholder="https://drive.google.com/drive/folders/..."></label>
-<div class="two"><label>ให้ลูกค้าเลือกได้กี่รูป<input id="nm" type="number" min="1" max="1000" value="200" required inputmode="numeric"></label>
+<div class="two" id="opt"><label>ให้ลูกค้าเลือกได้กี่รูป<input id="nm" type="number" min="1" max="1000" value="200" required inputmode="numeric"></label>
 <label>ลิงก์ใช้ได้นาน<select id="nd"><option value="7">7 วัน</option><option value="30" selected>1 เดือน</option><option value="90">3 เดือน</option><option value="0">ไม่หมดอายุ</option></select></label></div>
-<label class="k"><input type="checkbox" id="nw" checked>ใส่ลายน้ำชื่อร้านตอนลูกค้าดูรูปใหญ่</label>
+<label class="k" id="optw"><input type="checkbox" id="nw" checked>ใส่ลายน้ำชื่อร้านตอนลูกค้าดูรูปใหญ่</label>
 <button class="y" id="nb">สร้างงานและรับลิงก์</button></form>
 <div id="jobs"></div></div></div>
 
+<div id="cull" hidden><div><button id="cx">กลับไปรายการงาน</button></div></div>
 <dialog id="dlg"><h2 id="dt"></h2><div id="qr" hidden></div><p id="dm"></p><div id="dx"></div><div class="row" id="db"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="api.js?v=6"></script>
+<script src="api.js?v=7"></script>
 <script>
 $('ver').textContent='1009 Studio · รุ่น '+VERSION;
 const gid=s=>(String(s||'').match(/\/s\/([\w-]{20,})/)||String(s||'').match(/^([\w-]{20,})$/)||[])[1]||'';
+const SELF=Q.get('m')==='self',mine=()=>jobs.filter(j=>!!j.self===SELF);
+if(SELF){document.title='คัดรูปส่งลูกค้า · 1009 Studio';$('h1').textContent='คัดรูปส่งลูกค้า';$('h2').textContent='เริ่มคัดงานใหม่';$('nh').textContent='ชื่องาน';$('opt').hidden=$('optw').hidden=true;$('nb').textContent='เปิดโฟลเดอร์และเริ่มคัด'}
 let T='',jobs=[],pinNew=false,busy=false;
 G=gid(Q.get('g'))||gid(store.get('pick_link'))||SHOP;store.del('pick_g');
 try{T=sessionStorage.getItem('pick_t')||''}catch{}
@@ -57,6 +61,7 @@ async function copy(t,b){try{await navigator.clipboard.writeText(t)}catch{const 
 async function boot(){
   for(const i of ['fset','flog','main','ref'])$(i).hidden=true;
   if(!G){$('fset').hidden=false;return}
+  if(SELF)try{if(((await call('adminStatus')).v||1)<2){$('fset').hidden=false;$('fset').innerHTML='<h2>ต้องอัปเดตโปรแกรมใน Google ก่อน</h2><p style="margin:0">เมนูนี้ใช้ Code.gs รุ่น 2 วางทับไฟล์เดิม แล้วกด "จัดการการทำให้ใช้งานได้" รูปดินสอ เลือกเวอร์ชันใหม่ จากนั้นรีเฟรชหน้านี้</p>';return}}catch{}
   if(T)try{jobs=await A('adminList');return home()}catch(e){if(T)T=''}
   try{pinNew=!(await call('adminStatus')).hasPin}catch(e){$('fset').hidden=false;$('gurl').value=`https://script.google.com/macros/s/${G}/exec`;$('gerr').textContent=e.message+'\nตรวจว่าตอนทำให้ใช้งานได้ ตั้ง "ผู้มีสิทธิ์เข้าถึง" เป็น "ทุกคน"';return}
   $('lt').textContent=pinNew?'ตั้งรหัสช่างภาพ':'เข้าสู่ระบบ';$('ll').textContent=pinNew?'ตั้งรหัสอย่างน้อย 6 ตัว อย่าใช้ชื่อร้านหรือเบอร์โทร':'รหัสช่างภาพ';$('lb').textContent=pinNew?'ตั้งรหัสและเริ่มใช้':'เข้าสู่ระบบ';$('l2').hidden=!pinNew;$('flog').hidden=false;$('pin').focus();
@@ -70,32 +75,45 @@ $('ref').onclick=()=>run($('ref'),'กำลังโหลด',async()=>{jobs=a
 addEventListener('visibilitychange',async()=>{if(!document.hidden&&T&&!dlg.open&&!busy)try{jobs=await A('adminList');list()}catch{}});
 
 $('fnew').onsubmit=e=>{e.preventDefault();run($('nb'),'กำลังอ่านโฟลเดอร์',async()=>{
-  const r=await A('createJob',{name:$('nn').value,link:$('nl').value,limit:$('nm').value,days:$('nd').value,watermark:$('nw').checked});
-  jobs=r.jobs;list();$('nn').value=$('nl').value='';await share(jobs.find(j=>j.id===r.id),`พบรูป ${r.found} รูป`+(r.warn?'\n'+r.warn:''))})};
+  const r=await A('createJob',{name:$('nn').value,link:$('nl').value,self:SELF,limit:$('nm').value,days:$('nd').value,watermark:$('nw').checked});
+  jobs=r.jobs;list();$('nn').value=$('nl').value='';if(SELF)return cull(jobs.find(j=>j.id===r.id));await share(jobs.find(j=>j.id===r.id),`พบรูป ${r.found} รูป`+(r.warn?'\n'+r.warn:''))})};
 
 const url=j=>new URL(`./?${G===SHOP?'':`g=${G}&`}j=${j.id}`,location.href).href;
 function share(j,msg){const msgText=`เลือกรูป ${j.name} ได้ที่ลิงก์นี้ เลือกได้ ${j.limit} รูป\n${url(j)}\nแตะรูปเพื่อเลือก เลือกครบแล้วกด "เลือกเสร็จแล้ว"`;
   return box(j.name,msg||'ให้ลูกค้าสแกน หรือส่งลิงก์ทางไลน์',[['คัดลอกข้อความพร้อมลิงก์',b=>copy(msgText,b),'y'],['เปิดหน้าลูกค้า',()=>open(url(j),'_blank','noopener')],['คัดลอกลิงก์',b=>copy(url(j),b)],['ปิด',0]],{qr:url(j)})}
 
-const ST={open:'ลูกค้ากำลังเลือก',locked:'ลูกค้ายืนยันแล้ว',moved:'ย้ายรูปแล้ว'};
+const ST=SELF?{open:'กำลังคัด',locked:'คัดแล้ว รอย้าย',moved:'ย้ายแล้ว'}:{open:'ลูกค้ากำลังเลือก',locked:'ลูกค้ายืนยันแล้ว',moved:'ย้ายรูปแล้ว'};
+/* เปิดหน้าคัดซ้อนในหน้านี้ คัดเสร็จแล้วย้ายต่อให้เลย */
+function cull(j){const f=el('iframe',{title:'คัดรูป '+j.name,src:url(j)});$('cull').querySelector('iframe')?.remove();$('cull').append(f);$('cull').hidden=false;document.body.style.overflow='hidden'}
+async function closeCull(){$('cull').hidden=true;$('cull').querySelector('iframe')?.remove();document.body.style.overflow='';jobs=await A('adminList');list()}
+$('cx').onclick=()=>run($('cx'),'กำลังบันทึก',async()=>{const f=$('cull').querySelector('iframe');try{await f.contentWindow.flush()}catch{}await closeCull()});
+window.pickDone=async id=>{try{await closeCull();await move(jobs.find(j=>j.id===id))}catch(e){await say('ทำไม่สำเร็จ',e.message)}};
+const toClient=j=>{const name=j.name;if(parent!==window&&parent.studio?.pick)parent.studio.pick(j.pickUrl,name);else location.href='admin.html?link='+encodeURIComponent(j.pickUrl)+'&name='+encodeURIComponent(name)};
+window.prefill=(l,n)=>{$('nl').value=l;$('nn').value=n;if($('main').hidden){try{T=T||sessionStorage.getItem('pick_t')||''}catch{}boot()}scrollTo(0,0);$('nm').focus()};
+if(Q.get('link')){$('nl').value=Q.get('link');$('nn').value=Q.get('name')||''}
 function list(){
-  $('jobs').replaceChildren(...jobs.map(j=>{
+  $('jobs').replaceChildren(...mine().map(j=>{
     const b=(t,f,c)=>el('button',{textContent:t,className:c||'',onclick:e=>f(j,e.target)}),row=el('div',{className:'row'});
+    if(SELF){
+      if(j.state==='open')row.append(b(j.count?'คัดต่อ':'เริ่มคัด',cull,'y'));
+      if(j.state==='locked')row.append(b('ดูรูปและยืนยันย้าย',review,'y'),b('กลับไปคัดต่อ',reopen));
+      if(j.state==='moved')row.append(b('สร้างงานให้ลูกค้าเลือก',toClient,'y'),el('a',{className:'b',href:j.pickUrl,target:'_blank',rel:'noopener',textContent:'เปิดห้องคัดส่งลูกค้า'}),b('คัดลอกลิงก์ห้อง',(j,t)=>copy(j.pickUrl,t)),b('ย้ายกลับ',back));
+      row.append(b('ลบงาน',del,'r'))}else{
     if(j.state==='locked')row.append(b('ดูรูปและยืนยันย้าย',review,'y'),b('เปิดให้เลือกใหม่',reopen));
     if(j.state==='moved')row.append(el('a',{className:'b y',href:j.pickUrl,target:'_blank',rel:'noopener',textContent:'เปิดห้องภาพที่ลูกค้าเลือก'}),b('ดูรูปที่เลือก',review),b('เปิดให้เลือกใหม่',reopen),b('ย้ายกลับ',back));
     row.append(el('a',{className:'b'+(j.state==='open'?' y':''),href:url(j),target:'_blank',rel:'noopener',textContent:'เปิดหน้าลูกค้า'}),b('ลิงก์และ QR',j=>share(j),j.state==='open'?'y':''));if(j.state==='open'&&j.count)row.append(b('ดูรูปที่เลือก',review));
-    row.append(b('ตั้งค่า',conf),b('ลบงาน',del,'r'));
-    const s=el('div',{className:'bar'},el('i'));s.firstChild.style.width=Math.min(100,j.count/j.limit*100)+'%';
+    row.append(b('ตั้งค่า',conf),b('ลบงาน',del,'r'))}
+    const s=el('div',{className:'bar'},el('i'));s.hidden=SELF;s.firstChild.style.width=Math.min(100,j.count/j.limit*100)+'%';
     return el('div',{className:'c'},el('div',{className:'top'},el('h2',{textContent:j.name}),el('span',{className:'st '+(j.expired&&j.state==='open'?'exp':j.state),textContent:j.expired&&j.state==='open'?'ลิงก์หมดอายุ':ST[j.state]})),
-      el('div',{className:'n',textContent:`เลือกแล้ว ${j.count} / ${j.limit} รูป`}),s,
-      el('p',{className:'m',style:'margin:0 0 12px',textContent:[`สร้าง ${j.created}`,j.confirmedAt&&`ยืนยัน ${j.confirmedAt}`,j.movedAt&&`ย้าย ${j.movedAt}`,j.expires?`หมดอายุ ${j.expires}`:'ไม่หมดอายุ'].filter(Boolean).join(' · ')}),row)}));
-  if(!jobs.length)$('jobs').append(el('p',{className:'m',textContent:'ยังไม่มีงาน อัปรูปขึ้น Google Drive แล้ววางลิงก์ด้านบนเพื่อเริ่ม'}));
+      el('div',{className:'n',textContent:SELF?`คัดแล้ว ${j.count} รูป`:`เลือกแล้ว ${j.count} / ${j.limit} รูป`}),s,
+      el('p',{className:'m',style:'margin:0 0 12px',textContent:[`สร้าง ${j.created}`,j.confirmedAt&&`${SELF?'คัดเสร็จ':'ยืนยัน'} ${j.confirmedAt}`,j.movedAt&&`ย้าย ${j.movedAt}`,SELF?'':j.expires?`หมดอายุ ${j.expires}`:'ไม่หมดอายุ'].filter(Boolean).join(' · ')}),row)}));
+  if(!mine().length)$('jobs').append(el('p',{className:'m',textContent:'ยังไม่มีงาน อัปรูปขึ้น Google Drive แล้ววางลิงก์ด้านบนเพื่อเริ่ม'}));
 }
 
 const review=(j,btn)=>run(btn,'กำลังโหลด',async()=>{
   const r=await A('adminJob',j.id),th=new Thumbs(ids=>A('adminThumbs',j.id,ids,400)),g=el('div',{id:'sel'},...r.files.map(f=>el('figure',{title:f.n},(()=>{const i=el('img',{alt:f.n});i.dataset.id=f.id;return i})(),f.n)));
   const names=r.files.map(f=>f.n).join('\n'),can=j.state==='locked';
-  const p=box(`${j.name} เลือก ${r.files.length} รูป`,(r.missing?`มี ${r.missing} รูปที่หาไม่เจอใน Drive แล้ว\n`:'')+(can?'ตรวจแล้วกดย้าย รูปตัวจริงจะไปอยู่ในห้อง "ภาพที่ลูกค้าเลือก" ข้างในโฟลเดอร์งาน':''),
+  const p=box(`${j.name} เลือก ${r.files.length} รูป`,(r.missing?`มี ${r.missing} รูปที่หาไม่เจอใน Drive แล้ว\n`:'')+(can?'ตรวจแล้วกดย้าย รูปตัวจริงจะไปอยู่ในห้อง "'+(SELF?'คัดส่งลูกค้า':'ภาพที่ลูกค้าเลือก')+'" ข้างในโฟลเดอร์งาน':''),
     [...(can?[[`ยืนยัน ย้าย ${j.count} รูป`,1,'y']]:[]),['คัดลอกชื่อไฟล์',b=>copy(names,b)],['ปิด',0]],{node:g,wide:true});
   g.querySelectorAll('img').forEach(i=>th.watch(i));
   if(await p===1)await move(j)});
@@ -111,19 +129,20 @@ const errText=es=>es.map(e=>`${e.name||e.id}: ${e.msg}`).slice(0,15).join('\n');
 async function move(j){
   const {r,errs}=await loop('moveBatch',j,'กำลังย้ายรูป',j.count,r=>`ย้ายแล้ว ${r.ok}`),n=jobs.find(x=>x.id===j.id);
   if(errs.length)return say(`ย้ายได้ ${r.ok} จาก ${r.total} รูป`,`รูปที่ย้ายไม่ได้\n${errText(errs)}\n\nกด "ดูรูปและยืนยันย้าย" เพื่อลองใหม่`);
+  if(SELF){if(await box(`ย้ายครบ ${r.ok} รูปแล้ว`,'รูปอยู่ในห้องคัดส่งลูกค้าแล้ว จะให้ลูกค้าเลือกต่อเลยก็ได้',[['สร้างงานให้ลูกค้าเลือก',1,'y'],['คัดลอกลิงก์ห้อง',b=>copy(n.pickUrl,b)],['ปิด',0]])===1)toClient(n);return}
   if(await box(`ย้ายครบ ${r.ok} รูปแล้ว`,'เปิดห้องใน Drive แล้วกดดาวน์โหลดทั้งโฟลเดอร์ ไปแต่งแสงต่อได้เลย',[['เปิดห้องภาพที่ลูกค้าเลือก',b=>open(n.pickUrl,'_blank','noopener'),'y'],['ปิด',0]]));
 }
-const back=(j,btn)=>run(btn,'กำลังย้ายกลับ',async()=>{if(await box('ย้ายรูปกลับที่เดิม?',`รูป ${j.count} รูปจะกลับไปอยู่ในโฟลเดอร์งานเหมือนก่อนย้าย รายการที่ลูกค้าเลือกยังอยู่`,[['ย้ายกลับ',1,'y'],['ยกเลิก',0]])!==1)return;
+const back=(j,btn)=>run(btn,'กำลังย้ายกลับ',async()=>{if(await box('ย้ายรูปกลับที่เดิม?',`รูป ${j.count} รูปจะกลับไปอยู่ในโฟลเดอร์งานเหมือนก่อนย้าย รายการที่เลือกไว้ยังอยู่`,[['ย้ายกลับ',1,'y'],['ยกเลิก',0]])!==1)return;
   let t=0;const {errs}=await loop('moveBackBatch',j,'กำลังย้ายกลับ',j.count,r=>`ย้ายกลับแล้ว ${j.count-r.left}`);await say(errs.length?'บางรูปย้ายกลับไม่ได้':'ย้ายกลับครบแล้ว',errText(errs))});
-const reopen=(j,btn)=>run(btn,'กำลังเปิด',async()=>{if(await box('เปิดให้ลูกค้าเลือกใหม่?',(j.state==='moved'?'รูปที่ย้ายไปแล้วจะถูกย้ายกลับที่เดิมก่อน\n':'')+'รูปที่เลือกไว้ยังอยู่ ลูกค้าเปิดลิงก์เดิมแล้วแก้ได้เลย',[['เปิดให้เลือก',1,'y'],['ยกเลิก',0]])!==1)return;
+const reopen=(j,btn)=>run(btn,'กำลังเปิด',async()=>{if(await box(SELF?'กลับไปคัดต่อ?':'เปิดให้ลูกค้าเลือกใหม่?',(j.state==='moved'?'รูปที่ย้ายไปแล้วจะถูกย้ายกลับที่เดิมก่อน\n':'')+(SELF?'รูปที่คัดไว้ยังอยู่ครบ':'รูปที่เลือกไว้ยังอยู่ ลูกค้าเปิดลิงก์เดิมแล้วแก้ได้เลย'),[[SELF?'คัดต่อ':'เปิดให้เลือก',1,'y'],['ยกเลิก',0]])!==1)return;
   if(j.state==='moved'){const {errs}=await loop('moveBackBatch',j,'กำลังย้ายรูปกลับ',j.count,r=>`ย้ายกลับแล้ว ${j.count-r.left}`);if(errs.length)return say('บางรูปย้ายกลับไม่ได้',errText(errs))}
   box('กำลังเปิดให้เลือกใหม่','รอสักครู่',[]);busy=true;try{jobs=await A('reopenJob',j.id)}finally{busy=false}
-  list();await share(jobs.find(x=>x.id===j.id),'เปิดให้เลือกใหม่แล้ว ใช้ลิงก์และ QR เดิม ส่งให้ลูกค้าอีกครั้งได้เลย')});
+  list();if(SELF){dlg.onclose=null;dlg.close();return cull(jobs.find(x=>x.id===j.id))}await share(jobs.find(x=>x.id===j.id),'เปิดให้เลือกใหม่แล้ว ใช้ลิงก์และ QR เดิม ส่งให้ลูกค้าอีกครั้งได้เลย')});
 const conf=(j,btn)=>run(btn,'ตั้งค่า',async()=>{
   const a=el('input',{type:'number',min:1,max:1000,value:j.limit}),d=el('select',{},...[['','ไม่เปลี่ยน'],['7','7 วันนับจากวันนี้'],['30','1 เดือนนับจากวันนี้'],['90','3 เดือนนับจากวันนี้'],['0','ไม่หมดอายุ']].map(([v,t])=>el('option',{value:v,textContent:t}))),w=el('input',{type:'checkbox',checked:j.watermark});
   const n=el('div',{},el('label',{},'ให้เลือกได้กี่รูป',a),el('label',{},'อายุลิงก์',d),el('label',{className:'k'},w,'ใส่ลายน้ำตอนดูรูปใหญ่'));
   if(await box(j.name,'',[['บันทึก',1,'y'],['ยกเลิก',0]],{node:n})!==1)return;
   const o={limit:a.value,watermark:w.checked};if(d.value!=='')o.days=d.value;jobs=await A('updateJob',j.id,o);list()});
-const del=(j,btn)=>run(btn,'กำลังลบ',async()=>{if(await box(`ลบงาน ${j.name}?`,'ลบเฉพาะรายการในโปรแกรม ลิงก์ของลูกค้าจะเปิดไม่ได้อีก รูปใน Google Drive ไม่ถูกลบ'+(j.state==='moved'?'\nหลังลบแล้วจะกดย้ายกลับไม่ได้':''),[['ลบงาน',1,'y'],['ยกเลิก',0]])===1){jobs=await A('removeJob',j.id);list()}});
+const del=(j,btn)=>run(btn,'กำลังลบ',async()=>{if(await box(`ลบงาน ${j.name}?`,'ลบเฉพาะรายการในโปรแกรม '+(SELF?'':'ลิงก์ของลูกค้าจะเปิดไม่ได้อีก ')+'รูปใน Google Drive ไม่ถูกลบ'+(j.state==='moved'?'\nหลังลบแล้วจะกดย้ายกลับไม่ได้':''),[['ลบงาน',1,'y'],['ยกเลิก',0]])===1){jobs=await A('removeJob',j.id);list()}});
 boot();
 </script></body></html>

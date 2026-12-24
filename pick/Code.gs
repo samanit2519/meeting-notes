@@ -3,10 +3,13 @@
  * วางไฟล์นี้ไฟล์เดียวใน Apps Script หน้าเว็บอยู่บน GitHub (โฟลเดอร์ pick)
  */
 
-const VERSION = '1';
+const VERSION = '2';
 const APP_NAME = '1009 Studio';
 const PICK_FOLDER = 'ภาพที่ลูกค้าเลือก';   // ← ชื่อห้องที่ย้ายรูปไปไว้
+const SELF_FOLDER = 'คัดส่งลูกค้า';        // ← ชื่อห้องที่ช่างภาพคัดเอง (ต่อท้ายด้วยวันที่)
 const MAX_LIMIT = 1000;
+const MAX_SELF = 3500;
+const BATCH = 20;
 const TZ = 'Asia/Bangkok';
 
 /* ---------- ทางเข้า ---------- */
@@ -38,7 +41,7 @@ function doPost(e) {
 
 /* ---------- ที่เก็บข้อมูล (Google Sheet ส่วนตัว สร้างให้อัตโนมัติ) ---------- */
 
-const JOB_COLS = ['jobId', 'name', 'folderId', 'limit', 'watermark', 'created', 'expires', 'state', 'confirmedAt', 'movedAt', 'pickFolderId', 'selected'];
+const JOB_COLS = ['jobId', 'name', 'folderId', 'limit', 'watermark', 'created', 'expires', 'state', 'confirmedAt', 'movedAt', 'pickFolderId', 'selected', 'kind', 'selected2', 'selected3', 'selected4'];
 
 function db_() {
   const props = PropertiesService.getScriptProperties();
@@ -65,11 +68,11 @@ function when_(d) { return d ? Utilities.formatDate(new Date(d), TZ, 'dd/MM/yyyy
 
 function rowToJob_(r, i) {
   let sel = [];
-  try { sel = JSON.parse(r[11] || '[]'); } catch (err) {}
+  try { sel = JSON.parse([r[11], r[13], r[14], r[15]].map(x => x || '').join('') || '[]'); } catch (err) {}
   const exp = r[6] ? new Date(r[6]) : null;
   return { row: i + 1, id: String(r[0]), name: String(r[1]), folderId: String(r[2]), limit: Number(r[3]) || 0,
     watermark: r[4] === true || r[4] === 'TRUE', created: r[5], expires: exp, expired: !!(exp && exp.getTime() < Date.now()),
-    state: String(r[7] || 'open'), confirmedAt: r[8], movedAt: r[9], pickFolderId: String(r[10] || ''), sel: sel };
+    state: String(r[7] || 'open'), confirmedAt: r[8], movedAt: r[9], pickFolderId: String(r[10] || ''), self: String(r[12] || '') === 'self', sel: sel };
 }
 function jobs_() {
   return sheet_('Jobs').getDataRange().getValues().map(rowToJob_).slice(1).filter(j => j.id);
@@ -80,6 +83,10 @@ function job_(id) {
   return j;
 }
 function set_(job, name, val) { sheet_('Jobs').getRange(job.row, col_(name)).setValue(val); }
+function saveSel_(job, sel) {   // ช่องชีตจำกัดความยาว แบ่งเก็บหลายช่อง
+  const t = JSON.stringify(sel), P = 40000;
+  ['selected', 'selected2', 'selected3', 'selected4'].forEach((c, i) => { if (!i || t.length > P * i || job.sel.length > 900) set_(job, c, t.slice(P * i, P * (i + 1))); });
+}
 function text_(s, n) {
   s = String(s || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 100);
   return /^[=+\-@']/.test(s) ? "'" + s : s;   // กันชีตอ่านเป็นสูตร
@@ -90,7 +97,7 @@ function text_(s, n) {
 function hash_(salt, pin) {
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pin, Utilities.Charset.UTF_8));
 }
-function adminStatus() { return { hasPin: !!PropertiesService.getScriptProperties().getProperty('PIN') }; }
+function adminStatus() { return { hasPin: !!PropertiesService.getScriptProperties().getProperty('PIN'), v: Number(VERSION) }; }
 
 // เปิดครั้งแรก: ตั้งรหัสเอง
 function setupPin(pin) {
@@ -130,7 +137,7 @@ function resetPin() { PropertiesService.getScriptProperties().deleteProperty('PI
 /* ---------- ฝั่งช่างภาพ ---------- */
 
 function list_() {
-  return jobs_().map(j => ({ id: j.id, name: j.name, limit: j.limit, count: j.sel.length, watermark: j.watermark, state: j.state,
+  return jobs_().map(j => ({ id: j.id, name: j.name, self: j.self, limit: j.limit, count: j.sel.length, watermark: j.watermark, state: j.state,
     created: when_(j.created), expires: when_(j.expires), expired: j.expired, confirmedAt: when_(j.confirmedAt), movedAt: when_(j.movedAt),
     folderUrl: 'https://drive.google.com/drive/folders/' + j.folderId,
     pickUrl: j.pickFolderId ? 'https://drive.google.com/drive/folders/' + j.pickFolderId : '' })).reverse();
@@ -153,22 +160,23 @@ function expiry_(days) { const d = Number(days) || 0; return d > 0 ? new Date(Da
 
 function createJob(token, o) {
   auth_(token);
-  const folderId = parseFolderId_(o.link), limit = limit_(o.limit);
+  const folderId = parseFolderId_(o.link), limit = o.self ? MAX_SELF : limit_(o.limit);
   let folder;
   try { folder = DriveApp.getFolderById(folderId); folder.getName(); }
   catch (err) { throw new Error('เปิดโฟลเดอร์นี้ไม่ได้ ต้องเป็นโฟลเดอร์ใน Drive ของบัญชีที่ติดตั้งโปรแกรม'); }
-  if (jobs_().some(j => j.folderId === folderId)) throw new Error('โฟลเดอร์นี้มีงานอยู่แล้ว');
+  if (jobs_().some(j => j.folderId === folderId)) throw new Error('โฟลเดอร์นี้มีงานอยู่แล้ว ดูในรายการเมนู 4 หรือเมนู 5');
   const n = files_(folderId, true).length;
   if (!n) throw new Error('ไม่พบรูปในโฟลเดอร์นี้ รออัปโหลดให้เสร็จก่อนแล้วลองใหม่');
   const warn = [];
-  if (n < limit) warn.push('ในโฟลเดอร์มี ' + n + ' รูป น้อยกว่าจำนวนที่ให้เลือก (' + limit + ')');
+  if (o.self && n > MAX_SELF) throw new Error('มี ' + n + ' รูป เกิน ' + MAX_SELF + ' รูป แบ่งเป็นหลายโฟลเดอร์ก่อน');
+  if (!o.self && n < limit) warn.push('ในโฟลเดอร์มี ' + n + ' รูป น้อยกว่าจำนวนที่ให้เลือก (' + limit + ')');
   try {
     const a = folder.getSharingAccess();
     if (a === DriveApp.Access.ANYONE || a === DriveApp.Access.ANYONE_WITH_LINK)
       warn.push('โฟลเดอร์นี้เปิดแชร์แบบ "ทุกคนที่มีลิงก์" อยู่ ควรปิดแชร์ใน Drive ลูกค้ายังเลือกรูปได้ตามปกติ');
   } catch (err) {}
   const id = 'j' + Utilities.getUuid().replace(/-/g, '');
-  locked_(() => sheet_('Jobs').appendRow([id, text_(o.name) || text_(folder.getName()), folderId, limit, !!o.watermark, new Date(), expiry_(o.days), 'open', '', '', '', '[]']));
+  locked_(() => sheet_('Jobs').appendRow([id, text_(o.name) || text_(folder.getName()), folderId, limit, !o.self && !!o.watermark, new Date(), o.self ? '' : expiry_(o.days), 'open', '', '', '', '[]', o.self ? 'self' : '']));
   return { jobs: list_(), id: id, found: n, warn: warn.join('\n') };
 }
 
@@ -232,42 +240,61 @@ function pickFolder_(j) {
   if (j.pickFolderId) {
     try { const f = DriveApp.getFolderById(j.pickFolderId); if (!f.isTrashed()) return f; } catch (err) {}
   }
-  const root = DriveApp.getFolderById(j.folderId), it = root.getFoldersByName(PICK_FOLDER);
-  const f = it.hasNext() ? it.next() : root.createFolder(PICK_FOLDER);
+  const now = new Date(), root = DriveApp.getFolderById(j.folderId);
+  const name = j.self ? SELF_FOLDER + ' ' + Utilities.formatDate(now, TZ, 'dd-MM-') + (Number(Utilities.formatDate(now, TZ, 'yyyy')) + 543) : PICK_FOLDER;
+  const it = root.getFoldersByName(name), f = it.hasNext() ? it.next() : root.createFolder(name);
   set_(j, 'pickFolderId', f.getId());
   return f;
+}
+
+// ย้ายหลายรูปพร้อมกัน รูปไหนไม่ผ่านลองใหม่ทีละรูป คืนข้อความผิดพลาด ('' = สำเร็จ)
+function moveMany_(items) {
+  if (!items.length) return [];
+  const token = ScriptApp.getOAuthToken();
+  let res = [];
+  try {
+    res = UrlFetchApp.fetchAll(items.map(x => ({ method: 'patch', contentType: 'application/json', payload: '{}', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true,
+      url: 'https://www.googleapis.com/drive/v3/files/' + x.file + '?addParents=' + x.to + '&removeParents=' + x.from + '&supportsAllDrives=true&fields=id' })));
+  } catch (err) {}
+  return items.map((x, i) => {
+    if (res[i] && res[i].getResponseCode() === 200) return '';
+    try {
+      const f = DriveApp.getFileById(x.file);
+      if (f.isTrashed()) return 'ไฟล์อยู่ในถังขยะ';
+      const ps = f.getParents();
+      if (!ps.hasNext() || ps.next().getId() !== x.to) f.moveTo(DriveApp.getFolderById(x.to));
+      return '';
+    } catch (err) { return String((err && err.message) || err); }
+  });
 }
 
 function moveBatch(token, id, skip) {
   auth_(token);
   return locked_(() => {
-    const j = job_(id), t0 = Date.now(), errors = [];
-    if (j.state === 'open') throw new Error('ลูกค้ายังไม่ได้ยืนยัน');
+    const j = job_(id), errors = [];
+    if (j.state === 'open') throw new Error(j.self ? 'ยังคัดไม่เสร็จ' : 'ลูกค้ายังไม่ได้ยืนยัน');
     const done = {}, half = {};
     moves_(id).forEach(m => { if (m.status === 'moved') done[m.file] = 1; else half[m.file] = m; });
     (skip || []).forEach(x => { done[x] = done[x] || 2; });
-    const todo = j.sel.filter(x => !done[x]);
+    const todo = j.sel.filter(x => !done[x]).slice(0, BATCH);
     if (todo.length) {
-      const dest = pickFolder_(j), destId = dest.getId(), sh = sheet_('Moves');
-      for (let i = 0; i < todo.length && i < 12 && Date.now() - t0 < 60000; i++) {
-        const fid = todo[i];
-        let name = '';
-        try {
-          const f = DriveApp.getFileById(fid);
-          name = f.getName();
-          if (f.isTrashed()) throw new Error('ไฟล์อยู่ในถังขยะ');
-          const ps = f.getParents(), from = ps.hasNext() ? ps.next().getId() : j.folderId;
-          let row = half[fid] ? half[fid].row : 0;
-          if (!row) {   // จดที่เดิมไว้ก่อนย้าย จะได้ย้ายกลับถูกที่
-            sh.appendRow([id, fid, text_(name, 200), from === destId ? j.folderId : from, 'moving', new Date()]);
-            row = sh.getLastRow();
-            SpreadsheetApp.flush();
-          }
-          if (from !== destId) f.moveTo(dest);
-          sh.getRange(row, 5).setValue('moved');
-          done[fid] = 1;
-        } catch (err) { errors.push({ id: fid, name: name, msg: String(err.message || err) }); done[fid] = 2; }
-      }
+      const destId = pickFolder_(j).getId(), sh = sheet_('Moves'), by = {};
+      files_(j.folderId, false).forEach(f => { by[f.id] = f; });
+      if (todo.some(x => !by[x])) files_(j.folderId, true).forEach(f => { by[f.id] = f; });
+      const items = [], rows = [], next = sh.getLastRow() + 1;
+      todo.forEach(fid => {
+        const f = by[fid];
+        if (!f) { errors.push({ id: fid, name: '', msg: 'หาไฟล์ไม่เจอในโฟลเดอร์งาน อาจถูกลบหรือย้ายไปแล้ว' }); done[fid] = 2; return; }
+        const h = half[fid], from = h ? h.from : (f.p && f.p !== destId ? f.p : j.folderId);
+        if (!h) rows.push([id, fid, text_(f.n, 200), from, 'moving', new Date()]);
+        items.push({ file: fid, name: f.n, from: from, to: destId, row: h ? h.row : next + rows.length - 1 });
+      });
+      if (rows.length) { sh.getRange(next, 1, rows.length, 6).setValues(rows); SpreadsheetApp.flush(); }   // จดที่เดิมไว้ก่อนย้าย
+      moveMany_(items).forEach((msg, i) => {
+        const x = items[i];
+        if (msg) { errors.push({ id: x.file, name: x.name, msg: msg }); done[x.file] = 2; }
+        else { sh.getRange(x.row, 5).setValue('moved'); done[x.file] = 1; }
+      });
     }
     const ok = j.sel.filter(x => done[x] === 1).length, left = j.sel.filter(x => !done[x]).length;
     if (!left) {
@@ -281,18 +308,14 @@ function moveBatch(token, id, skip) {
 function moveBackBatch(token, id, skip) {
   auth_(token);
   return locked_(() => {
-    const j = job_(id), t0 = Date.now(), errors = [], sh = sheet_('Moves');
-    const rows = moves_(id).filter(m => (skip || []).indexOf(m.file) < 0);
-    let n = 0;
-    for (; n < rows.length && n < 12 && Date.now() - t0 < 60000; n++) {
-      const m = rows[n];
-      try {
-        const f = DriveApp.getFileById(m.file), ps = f.getParents();
-        if (!ps.hasNext() || ps.next().getId() !== m.from) f.moveTo(DriveApp.getFolderById(m.from));
-        sh.getRange(m.row, 5).setValue('back');
-      } catch (err) { errors.push({ id: m.file, name: m.name, msg: String(err.message || err) }); }
-    }
-    const left = rows.length - n;
+    const j = job_(id), errors = [], sh = sheet_('Moves');
+    if (j.pickFolderId && jobs_().some(x => x.folderId === j.pickFolderId)) throw new Error('ห้องนี้มีงานให้ลูกค้าเลือกอยู่ในเมนู 4 ต้องลบงานนั้นก่อน จึงจะย้ายกลับได้');
+    const all = moves_(id).filter(m => (skip || []).indexOf(m.file) < 0), rows = all.slice(0, BATCH);
+    moveMany_(rows.map(m => ({ file: m.file, from: j.pickFolderId, to: m.from }))).forEach((msg, i) => {
+      if (msg) errors.push({ id: rows[i].file, name: rows[i].name, msg: msg });
+      else sh.getRange(rows[i].row, 5).setValue('back');
+    });
+    const left = all.length - rows.length;
     if (!left) {
       files_(j.folderId, true);
       if (!errors.length && !(skip || []).length) { set_(j, 'state', 'locked'); set_(j, 'movedAt', ''); }
@@ -308,11 +331,11 @@ function clientJob_(id) {
   if (j.expired) throw new Error('ลิงก์นี้หมดอายุแล้ว ติดต่อร้านเพื่อเปิดใหม่');
   return j;
 }
-function clientView_(j) { return { name: j.name, limit: j.limit, sel: j.sel, state: j.state === 'open' ? 'open' : 'locked', watermark: j.watermark }; }
+function clientView_(j) { return { name: j.name, limit: j.limit, sel: j.sel, state: j.state === 'open' ? 'open' : 'locked', watermark: j.watermark, self: j.self }; }
 
 function clientOpen(id) {
   const j = clientJob_(id), r = clientView_(j);
-  r.files = files_(j.folderId, false).map(f => f.id);
+  r.files = files_(j.folderId, j.self).map(f => f.id);
   return r;
 }
 function clientSync(id) { return clientView_(clientJob_(id)); }
@@ -328,8 +351,8 @@ function apply_(j, ops) {
   files_(j.folderId, false).forEach(f => { ok[f.id] = 1; });
   (ops || []).slice(0, 5000).forEach(o => { if (!o[1]) { const k = sel.indexOf(o[0]); if (k >= 0) sel.splice(k, 1); } });
   (ops || []).slice(0, 5000).forEach(o => { if (o[1] && ok[o[0]] && sel.indexOf(o[0]) < 0 && sel.length < j.limit) sel.push(o[0]); });
+  saveSel_(j, sel);
   j.sel = sel;
-  set_(j, 'selected', JSON.stringify(sel));
 }
 function clientConfirm(id, ops, expect) {
   return locked_(() => {
@@ -380,13 +403,13 @@ function scan_(folderId) {
       do {
         const q = encodeURIComponent("'" + fid + "' in parents and trashed=false and (mimeType contains 'image/' or mimeType='" + FOLDER + "')");
         const resp = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true' +
-          '&fields=nextPageToken,files(id,name,mimeType,thumbnailLink,imageMediaMetadata(time))' + (page ? '&pageToken=' + page : ''),
+          '&fields=nextPageToken,files(id,name,mimeType,thumbnailLink,parents,imageMediaMetadata(time))' + (page ? '&pageToken=' + page : ''),
           { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
         if (resp.getResponseCode() !== 200) throw new Error('drive api ' + resp.getResponseCode());
         const res = JSON.parse(resp.getContentText());
         (res.files || []).forEach(f => {
           if (f.mimeType === FOLDER) queue.push(f.id);
-          else out.push({ id: f.id, n: f.name, t: f.thumbnailLink || '', s: (f.imageMediaMetadata && f.imageMediaMetadata.time) || '' });
+          else out.push({ id: f.id, n: f.name, p: fid, t: f.thumbnailLink || '', s: (f.imageMediaMetadata && f.imageMediaMetadata.time) || '' });
         });
         page = res.nextPageToken || '';
       } while (page);
@@ -396,7 +419,7 @@ function scan_(folderId) {
     const out = [];
     const walk = d => {
       const it = d.getFiles();
-      while (it.hasNext()) { const f = it.next(); if (String(f.getMimeType()).indexOf('image/') === 0 && !f.isTrashed()) out.push({ id: f.getId(), n: f.getName(), t: '', s: '' }); }
+      while (it.hasNext()) { const f = it.next(); if (String(f.getMimeType()).indexOf('image/') === 0 && !f.isTrashed()) out.push({ id: f.getId(), n: f.getName(), p: d.getId(), t: '', s: '' }); }
       const sub = d.getFolders();
       while (sub.hasNext()) walk(sub.next());
     };
