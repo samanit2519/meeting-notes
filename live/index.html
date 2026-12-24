@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1009 Studio ส่งรูปหน้างาน</title>
+<style>
+:root{--bg:#1d1f21;--panel:#282b2e;--line:#3c4044;--text:#eceae6;--dim:#a5a8aa;--pick:#f2b632;--red:#e2574f;--ok:#58b87a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}h1{font-size:26px;margin:0}.sub{color:var(--pick);margin:0 0 18px}
+section{background:var(--panel);border-radius:8px;padding:14px 16px 16px;margin-bottom:14px}h2{font-size:18px;margin:0 0 8px}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+button,.btn{font:inherit;color:var(--text);background:#3a3e42;border:1px solid #50555a;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}
+.main{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}.main:hover{background:#ffc94f}.big{font-size:19px;padding:12px 26px}
+input[type=text],select{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid #50555a;background:#1a1c1e;color:var(--text)}input[type=text]{width:100%}
+label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}label.o input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--pick);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two section{margin:0}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.warn,.bad,.good{padding:8px 12px;border-radius:4px}.warn{background:#4a3a12;border-left:4px solid var(--pick)}.bad{background:#4b2422;border-left:4px solid var(--red)}.good{background:#1f3d2a;border-left:4px solid var(--ok)}
+#pv,#last{max-width:100%;max-height:340px;display:block;border-radius:6px;background:#111}
+#num{display:flex;flex-wrap:wrap;gap:8px 26px;margin:0 0 10px;font-size:18px}#num b{font-size:30px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ph{position:relative;padding:0;border:3px solid transparent;border-radius:6px;overflow:hidden;background:#111;aspect-ratio:3/2}.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:13px;padding:2px 6px;text-align:left}.ph.ok span{color:#8fe0ab}.ph.bad span{color:#ffaaa4}.ph.on{border-color:var(--pick)}.ph.on::after{content:"✓";position:absolute;top:4px;right:4px;background:var(--pick);color:#1d1f21;border-radius:50%;width:28px;height:28px;font-weight:700;line-height:28px;text-align:center}
+[hidden]{display:none!important}@media(max-width:760px){.two{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>ส่งรูปหน้างาน</h1><p class="sub">พันเก้า สตูดิโอ · ถ่ายแล้วขึ้น Google Drive เอง · รุ่น 1</p>
+<p id="nosup" class="bad" hidden>เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์</p>
+<div id="setup">
+<section><h2>1. โฟลเดอร์ที่รูปจากกล้องเข้า</h2><div class="row"><button id="src" class="main">เลือกโฟลเดอร์</button><span id="srcmsg" class="dim" role="status">โฟลเดอร์เดียวกับที่ตั้งไว้ใน NX Tether · โปรแกรมอ่านอย่างเดียว ไม่ลบไม่แก้</span></div>
+<label class="o" id="oldl" hidden><input type="checkbox" id="old"><span><b id="oldn"></b><br><span class="dim">ถ้าเปิดโปรแกรมใหม่กลางงาน ให้ติ๊ก รูปที่ส่งแล้วจะไม่ส่งซ้ำ</span></span></label></section>
+<section><h2>2. งานนี้เก็บไว้ที่ไหน</h2><div class="row"><button id="login" class="main">ล็อกอิน Google</button><span id="who" class="dim">ยังไม่ได้ล็อกอิน</span></div>
+<p style="margin-top:12px"><label for="job">ชื่องาน</label></p><input id="job" type="text" maxlength="80" placeholder="เช่น งานแต่งคุณเอ"><p class="dim">ขึ้น Drive ในโฟลเดอร์ "1009 Studio หน้างาน" ใช้ชื่องานเดิม = ส่งต่อในโฟลเดอร์เดิม</p></section>
+</div>
+<section id="opts"><h2 id="opth">3. เลือกแบบที่ต้องการ</h2><div class="two"><div>
+<p><b>ส่งแบบไหน</b></p><label class="o"><input type="radio" name="mode" value="auto" checked><span>ส่งเองทุกรูปที่ถ่าย</span></label><label class="o"><input type="radio" name="mode" value="pick"><span>ฉันกดเลือกก่อน ค่อยส่ง</span></label>
+<p style="margin-top:12px"><b>ขนาดรูปที่ส่ง</b></p><select id="edge" aria-label="ขนาดรูป"><option value="2000">2000 พิกเซล เร็วที่สุด เหมาะกับเน็ตมือถือ</option><option value="3000">3000 พิกเซล คมขึ้น</option><option value="0">เท่าต้นฉบับ (ช้า เปลืองเน็ต)</option></select>
+<p style="margin-top:14px"><b>สำรองต้นฉบับ</b></p><div class="row"><button id="bk">เลือกดิสก์สำรอง</button><button id="bkx" hidden>ไม่สำรอง</button><span id="bkmsg" class="dim">ไม่สำรอง</span></div>
+</div><div>
+<p><b>กรอบรูป</b></p><label class="o"><input type="radio" name="fr" value="none" checked><span>ไม่ใส่กรอบ</span></label><label class="o"><input type="radio" name="fr" value="wm"><span>ลายน้ำเล็ก ๆ จาง ๆ มุมขวาล่าง</span></label><label class="o"><input type="radio" name="fr" value="shop"><span>โลโก้ซ้าย เบอร์ร้านขวา</span></label><label class="o"><input type="radio" name="fr" value="png"><span>กรอบของงานนี้ (ไฟล์ PNG พื้นใส)</span></label>
+<div id="pngs" class="row" hidden><button id="fl">เลือกกรอบแนวนอน</button><button id="fp">เลือกกรอบแนวตั้ง</button><input type="file" id="ff" accept="image/png" hidden><span id="fmsg" class="dim"></span></div>
+<canvas id="pv" role="img" aria-label="ตัวอย่างรูปที่จะส่ง"></canvas><p class="dim">ตัวอย่าง · กรอบอยู่ที่รูปบน Drive เท่านั้น ต้นฉบับในเครื่องไม่เปลี่ยน · ถ้าใส่กรอบตรงนี้ ให้ปิดกรอบในเมนูบูธ ไม่งั้นกรอบซ้อนสองชั้น</p>
+</div></div></section>
+<button id="go" class="main big" disabled>เริ่มส่งรูป</button> <span id="gomsg" class="dim"></span>
+<div id="run" hidden>
+<section><p id="stat" class="good" role="status"></p><button id="relog" class="main" hidden>ล็อกอิน Google ต่อ</button>
+<div id="num"><span><b id="n0">0</b>รูปที่เข้ามา</span><span><b id="n1">0</b>ขึ้น Drive แล้ว</span><span><b id="n2">0</b>รอส่ง</span><span id="n3w" hidden><b id="n3">0</b>สำรองแล้ว</span></div>
+<div class="row"><button id="copyl">คัดลอกลิงก์โฟลเดอร์ (ไปวางในเมนูบูธ)</button><a id="openl" class="btn" target="_blank" rel="noopener">เปิดใน Drive</a><button id="stop">จบงาน</button></div></section>
+<section><div class="row" id="pickbar" hidden><button id="sendsel" class="main big" disabled>ส่งที่เลือก</button><button id="selall">เลือกที่ยังไม่ส่งทั้งหมด</button><button id="selno">ไม่เลือกเลย</button></div>
+<p class="dim" id="gridmsg">ถ่ายรูปได้เลย รูปใหม่จะขึ้นตรงนี้</p><div id="grid"></div><p class="dim">กดรูปที่ขึ้น Drive แล้ว เพื่อเอาออก · รูปที่ยังไม่ส่งหรือส่งไม่สำเร็จ กดเลือกแล้วส่งได้</p></section></div>
+</main><script>
+const CLIENT_ID='149750183366-ut37ekdgkmd3ub9j2v9rffsgp7ummlk3.apps.googleusercontent.com',SHOP_PHONE='095-410-0009';
+const ROOT='1009 Studio หน้างาน',SCOPE='https://www.googleapis.com/auth/drive.file';
+const API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3/files';
+const $=id=>document.getElementById(id),CH=8*1024*1024,PIC=/\.(jpe?g|png|webp)$/i,RAW=/\.(nef|nrw|cr2|cr3|arw|raf|orf|rw2|dng|heic|hif)$/i;
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let tok=null,mail='',src=null,first=new Set(),newest=null,backup=null,png={l:null,p:null},running=false,stopped=false,wakeup=null,drv=null,all=[],seen=new Map(),raws=0,busy=0,pause=0,lock=null;
+const val=n=>document.querySelector(`[name=${n}]:checked`).value;
+/* ---------- MD5 (ใช้ตัวเดียวกับที่ Google Drive ใช้ จึงเทียบกันได้) ---------- */
+const K=Int32Array.from({length:64},(_,i)=>Math.floor(Math.abs(Math.sin(i+1))*2**32)|0);
+const S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+class MD5{
+  constructor(){this.h=new Int32Array([0x67452301,0xefcdab89|0,0x98badcfe|0,0x10325476]);this.n=0;this.b=new Uint8Array(64);this.l=0;this.w=new Int32Array(16)}
+  blocks(u,o,e){
+    const h=this.h,w=this.w;let A=h[0],B=h[1],C=h[2],D=h[3];
+    for(;o+64<=e;o+=64){
+      for(let i=0,p=o;i<16;i++,p+=4)w[i]=u[p]|u[p+1]<<8|u[p+2]<<16|u[p+3]<<24;
+      let a=A,b=B,c=C,d=D;
+      for(let i=0;i<64;i++){
+        let f,g;const r=i>>4;
+        if(r===0){f=d^(b&(c^d));g=i}else if(r===1){f=c^(d&(b^c));g=(5*i+1)&15}else if(r===2){f=b^c^d;g=(3*i+5)&15}else{f=c^(b|~d);g=(7*i)&15}
+        const x=(a+f+K[i]+w[g])|0,s=S[r*4+(i&3)];a=d;d=c;c=b;b=(b+(x<<s|x>>>(32-s)))|0;
+      }
+      A=(A+a)|0;B=(B+b)|0;C=(C+c)|0;D=(D+d)|0;
+    }
+    h[0]=A;h[1]=B;h[2]=C;h[3]=D;return o;
+  }
+  update(u){
+    this.n+=u.length;let o=0;
+    if(this.l){const k=Math.min(64-this.l,u.length);this.b.set(u.subarray(0,k),this.l);this.l+=k;o=k;if(this.l<64)return this;this.blocks(this.b,0,64);this.l=0}
+    o=this.blocks(u,o,u.length);if(o<u.length){this.b.set(u.subarray(o),0);this.l=u.length-o}return this;
+  }
+  hex(){
+    const n=this.n,p=new Uint8Array((this.l<56?56:120)-this.l+8);p[0]=128;
+    const v=new DataView(p.buffer);v.setUint32(p.length-8,(n*8)>>>0,true);v.setUint32(p.length-4,Math.floor(n/2**29),true);
+    this.update(p);return[...new Uint8Array(this.h.buffer)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+}
+async function md5of(file){const m=new MD5();for(let o=0;o<file.size;o+=CH)m.update(new Uint8Array(await file.slice(o,o+CH).arrayBuffer()));return m.hex()}
+
+/* ---------- Google ---------- */
+let gsi;const loadGsi=()=>gsi??=new Promise((ok,no)=>{if(window.google?.accounts?.oauth2)return ok();const s=el('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gsi=null;no(Error('โหลดตัวล็อกอิน Google ไม่ได้ เช็คอินเทอร์เน็ต'))};document.head.append(s)});
+function getToken(prompt,hint){return new Promise((ok,no)=>{google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,login_hint:hint,prompt,
+  callback:r=>{if(r.error)return no(Error(r.error_description||r.error));if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return no(Error('ต้องติ๊กอนุญาตให้โปรแกรมเก็บไฟล์ใน Google Drive ด้วย'));tok={t:r.access_token,end:Date.now()+(r.expires_in-120)*1000};ok()},
+  error_callback:e=>no(Error(e.type==='popup_closed'?'ปิดหน้าล็อกอินก่อนเสร็จ':e.type==='popup_failed_to_open'?'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน อนุญาตป๊อปอัปแล้วลองใหม่':e.message||e.type))}).requestAccessToken()})}
+loadGsi().catch(()=>{});
+$('login').onclick=async()=>{try{await loadGsi();await getToken('select_account');mail=(await(await call(API+'/about?fields=user(emailAddress)')).json()).user.emailAddress;$('who').textContent=mail;$('login').textContent='เปลี่ยนบัญชี';$('login').className=''}catch(e){alert('ล็อกอิน Google ไม่สำเร็จ: '+e.message)}ready()};
+/* สิทธิ์ Google อยู่ได้ราว 1 ชั่วโมง หมดแล้วรอให้กดต่อ รูปที่เข้ามายังเก็บคิวไว้ */
+let waitTok=null;
+async function fresh(){if(tok&&Date.now()<tok.end)return;$('relog').hidden=false;state();await(waitTok??=new Promise(r=>wakeup=r));if(stopped)throw Error('หยุดแล้ว')}
+$('relog').onclick=async()=>{try{await loadGsi();await getToken('',mail);$('relog').hidden=true;const w=wakeup;waitTok=wakeup=null;w?.();state()}catch(e){alert('ล็อกอินไม่สำเร็จ: '+e.message)}};
+async function call(url,o={}){
+  for(let n=0;;n++){
+    if(running)await fresh();
+    let r,err;try{r=await fetch(url,{...o,headers:{...o.headers,Authorization:'Bearer '+tok.t}})}catch(e){err=e}
+    if(r&&(r.ok||r.status===308))return r;
+    if(r?.status===401&&running){tok=null;if(n<5)continue}
+    let why='';if(r)try{why=(await r.json()).error}catch{}
+    const reason=why?.errors?.[0]?.reason||'';
+    if(reason==='storageQuotaExceeded')throw Object.assign(Error('Google Drive เต็ม'),{fatal:true});
+    const again=err||r.status>=500||r.status===429||/rateLimit/i.test(reason);
+    if(!again||n>=5||stopped||o.once)throw Object.assign(Error(err?'เน็ตหลุด':why?.message||'Google ตอบ '+r.status),{status:r?.status});
+    await sleep(Math.min(30000,1000*2**n));
+  }
+}
+const esc=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function gfolder(name,parent){
+  const q=`name='${esc(name)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parent?` and '${parent}' in parents`:'');
+  const r=await(await call(API+'/files?fields=files(id)&orderBy=createdTime&q='+encodeURIComponent(q))).json();if(r.files.length)return r.files[0].id;
+  return(await(await call(API+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})})).json()).id;
+}
+async function gopen(name){
+  const id=await gfolder(name,await gfolder(ROOT)),md=new Set(),names=new Set(),ids={};let p='';
+  do{const r=await(await call(`${API}/files?pageSize=1000&fields=nextPageToken,files(id,name,md5Checksum,appProperties)&q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}${p?'&pageToken='+p:''}`)).json();
+    for(const f of r.files){names.add(f.name.toLowerCase());if(f.md5Checksum)md.add('f'+f.md5Checksum);if(f.appProperties?.src){md.add(f.appProperties.kind+f.appProperties.src);ids[f.appProperties.src]=f.id}}p=r.nextPageToken}while(p);
+  return{id,md,names,ids};
+}
+const alt=(n,i)=>n.replace(/(\.[^.]+)?$/,m=>`_${i}${m}`);
+async function gput(g,name,file,md5,prog,src,kind){
+  let nm=name;for(let i=2;g.names.has(nm.toLowerCase());i++)nm=alt(name,i);
+  let s,o=0,tries=0,done;
+  const start=async()=>{s=(await call(UP+'?uploadType=resumable&fields=id,md5Checksum',{method:'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Length':file.size},body:JSON.stringify({name:nm,parents:[g.id],appProperties:{src,kind}})})).headers.get('Location');o=0;if(!s)throw Error('Google ไม่เปิดให้อัป')};
+  await start();
+  while(!done){
+    if(stopped)throw Error('หยุดแล้ว');
+    try{
+      const e=Math.min(o+CH,file.size),r=await call(s,{method:'PUT',once:true,headers:file.size?{'Content-Range':`bytes ${o}-${e-1}/${file.size}`}:{},body:file.slice(o,e)});
+      if(r.status===308){const m=/-(\d+)$/.exec(r.headers.get('Range')||'');o=m?+m[1]+1:e}else done=await r.json();
+      tries=0;prog(o);
+    }catch(x){
+      if(x.fatal||stopped||++tries>6)throw x;
+      await sleep(Math.min(30000,1000*2**tries));
+      if(x.status===404||x.status===410){await start();continue}
+      try{const r=await call(s,{method:'PUT',headers:{'Content-Range':`bytes */${file.size}`}});
+        if(r.status===308){const m=/-(\d+)$/.exec(r.headers.get('Range')||'');o=m?+m[1]+1:0}else done=await r.json();
+      }catch(y){if(y.status===404||y.status===410)await start();else if(y.fatal)throw y}
+    }
+  }
+  if(done.md5Checksum!==md5){await call(`${API}/files/${done.id}`,{method:'DELETE'}).catch(()=>{});throw Error('ไฟล์บน Drive ไม่ตรงกับต้นฉบับ')}
+  g.md.add(kind+src);g.names.add(nm.toLowerCase());return done.id;
+}
+
+function exifSeg(buf){
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o<v.byteLength-12){
+      const m=v.getUint16(o),len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const seg=buf.slice(o,o+2+len),w=new DataView(seg),t=10,le=w.getUint16(t)===0x4949;
+        const each=(ifd,f)=>{const n=w.getUint16(ifd,le);for(let i=0;i<n;i++){const e=ifd+2+i*12;f(w.getUint16(e,le),e)}return ifd+2+n*12};
+        let sub=0;const next=each(t+w.getUint32(t+4,le),(tag,e)=>{if(tag===0x112)w.setUint16(e+8,1,le);if(tag===0x8769)sub=t+w.getUint32(e+8,le)});
+        w.setUint32(next,0,le);
+        if(sub)each(sub,(tag,e)=>{if(tag===0xA001)w.setUint16(e+8,1,le)});
+        return seg;
+      }
+      if((m&0xFF00)!==0xFF00||m===0xFFDA)return null;
+      o+=2+len;
+    }
+  }catch{}
+  return null;
+}
+async function exists(dir,name){try{return await dir.getFileHandle(name)}catch(e){if(e.name==='NotFoundError')return null;throw e}}
+
+/* ---------- กรอบและย่อรูป ---------- */
+const logo=new Image();logo.src='../logo/logo.webp';logo.onload=()=>preview();
+function deco(x,w,h){
+  const f=val('fr');if(f==='png'){const b=png[w>=h?'l':'p'];if(b)x.drawImage(b,0,0,w,h);return}
+  const u=Math.min(w,h),m=u*.03;
+  if(f==='wm'){x.save();x.globalAlpha=.55;x.fillStyle='#fff';x.shadowColor='#0009';x.shadowBlur=u*.006;x.textAlign='right';x.textBaseline='alphabetic';
+    x.font=`600 ${u*.026}px Georgia,"Times New Roman",serif`;x.fillText('1009 Studio',w-m,h-m-u*.024);x.font=`400 ${u*.018}px "Sarabun","Noto Sans Thai","Leelawadee UI",sans-serif`;x.fillText(SHOP_PHONE,w-m,h-m);x.restore();return}
+  if(f!=='shop')return;
+  const lh=u*.15,lw=lh*logo.naturalWidth/logo.naturalHeight;
+  if(logo.naturalWidth)x.drawImage(logo,m,h-m-lh,lw,lh);
+  x.save();x.font=`700 ${u*.042}px "Sarabun","Noto Sans Thai","Leelawadee UI",sans-serif`;x.textAlign='right';x.textBaseline='alphabetic';x.shadowColor='#000c';x.shadowBlur=u*.012;x.fillStyle='#fff';x.fillText('โทร '+SHOP_PHONE,w-m,h-m-u*.01);x.restore();
+}
+async function make(file){
+  const edge=+$('edge').value,f=val('fr');
+  const bm=await createImageBitmap(file);
+  try{
+    if(!edge&&(f==='none'||(f==='png'&&!png[bm.width>=bm.height?'l':'p'])))return file;
+    const k=edge?Math.min(1,edge/Math.max(bm.width,bm.height)):1,c=new OffscreenCanvas(Math.round(bm.width*k),Math.round(bm.height*k)),x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);deco(x,c.width,c.height);
+    const out=await c.convertToBlob({type:'image/jpeg',quality:.88}),seg=exifSeg(await file.slice(0,262144).arrayBuffer());
+    return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
+  }finally{bm.close()}
+}
+let pvn=0;
+async function preview(){
+  const n=++pvn,c=$('pv'),x=c.getContext('2d');let bm=null;
+  if(newest)try{bm=await createImageBitmap(await newest.getFile())}catch{}
+  if(n!==pvn){bm?.close();return}
+  const w=bm?.width||3,h=bm?.height||2,k=900/Math.max(w,h);c.width=w*k;c.height=h*k;
+  if(bm){x.drawImage(bm,0,0,c.width,c.height);bm.close()}else{const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#7c8a92');g.addColorStop(1,'#46525a');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+  deco(x,c.width,c.height);
+}
+document.querySelectorAll('[name=fr]').forEach(r=>r.onchange=()=>{$('pngs').hidden=val('fr')!=='png';save();preview()});
+let side='l';$('fl').onclick=()=>{side='l';$('ff').click()};$('fp').onclick=()=>{side='p';$('ff').click()};
+$('ff').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{png[side]=await createImageBitmap(f)}catch{alert('เปิดไฟล์กรอบไม่ได้');return}
+  $('fmsg').textContent=[png.l&&'แนวนอนพร้อม',png.p&&'แนวตั้งพร้อม'].filter(Boolean).join(' · ')+(png.l&&png.p?'':' · อีกแนวจะไม่ใส่กรอบ');preview()};
+
+/* ---------- เฝ้าโฟลเดอร์ ---------- */
+async function pick(o){try{return await showDirectoryPicker(o)}catch(e){if(e.name!=='AbortError')alert('เปิดโฟลเดอร์ไม่ได้: '+e.message);return null}}
+async function*walk(d,path=''){for await(const[name,h]of d.entries()){if(name.startsWith('.'))continue;if(h.kind==='directory'){if(backup&&await h.isSameEntry(backup))continue;yield*walk(h,path+name+'/')}else yield{name,h,path:path+name}}}
+$('src').onclick=async()=>{const h=await pick({id:'tether',mode:'read'});if(!h)return;src=h;first.clear();newest=null;$('srcmsg').textContent='กำลังอ่าน...';let t=0;
+  try{for await(const f of walk(h))if(PIC.test(f.name)){first.add(f.path);if(first.size<=3000){const m=(await f.h.getFile()).lastModified;if(m>t){t=m;newest=f.h}}}}catch(e){alert('อ่านโฟลเดอร์ไม่ได้: '+e.message)}
+  $('srcmsg').textContent='โฟลเดอร์: '+h.name;$('oldl').hidden=!first.size;$('oldn').textContent=`ส่งรูปที่มีอยู่แล้ว ${first.size.toLocaleString()} รูปด้วย`;$('old').checked=false;preview();ready()};
+$('bk').onclick=async()=>{const h=await pick({id:'tether-backup',mode:'readwrite'});if(!h)return;if(src&&(await src.isSameEntry(h)||await h.resolve(src))){alert('ซ้ำกับโฟลเดอร์รูปจากกล้อง เลือกที่อื่น ควรเป็นคนละลูก');return}
+  backup=h;$('bkmsg').textContent='สำรองไปที่: '+h.name;$('bkx').hidden=false;$('n3w').hidden=false;for(const p of all)if(!p.bk)p.bk=0;run2()};
+$('bkx').onclick=()=>{backup=null;$('bkmsg').textContent='ไม่สำรอง';$('bkx').hidden=true};
+function ready(){const m=[];if(!src)m.push('เลือกโฟลเดอร์');if(!tok)m.push('ล็อกอิน Google');if(!$('job').value.trim())m.push('ใส่ชื่องาน');$('go').disabled=m.length>0;$('gomsg').textContent=m.length?'เหลือ: '+m.join(' · '):''}
+$('job').oninput=ready;
+const SET=['mode','fr'];function save(){try{localStorage.setItem('live_set',JSON.stringify({edge:$('edge').value,mode:val('mode')}))}catch{}}   // กรอบไม่จำข้ามงาน เริ่มที่ไม่ใส่เสมอ
+try{const s=JSON.parse(localStorage.getItem('live_set')||'{}');if(s.edge)$('edge').value=s.edge;if(s.mode)document.querySelector(`[name=mode][value=${s.mode}]`).checked=true}catch{}
+$('edge').onchange=save;document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{save();modeUi();if(running&&val('mode')==='auto')for(const p of all)if(p.st==='new')p.st='wait';state();pump()});
+const modeUi=()=>{$('pickbar').hidden=val('mode')!=='pick'};modeUi();
+/* ตัวจับเวลาอยู่ใน Worker เบราว์เซอร์จึงไม่หน่วงตอนย่อหน้าต่างไปเปิด NX Tether */
+const clock=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1500)'])));let scanning=false;
+clock.onmessage=async()=>{if(!running||scanning)return;scanning=true;try{await look();lost=''}catch(e){lost='อ่านโฟลเดอร์รูปไม่ได้ ดิสก์อาจหลุด';state()}scanning=false;pump();run2()};
+let lost='';
+async function look(){
+  for await(const f of walk(src)){
+    if(stopped)return;const o=seen.get(f.path);if(o==='done')continue;
+    if(o===undefined&&first.has(f.path)&&!$('old').checked){seen.set(f.path,'done');continue}
+    if(!PIC.test(f.name)){if(RAW.test(f.name)&&o===undefined){seen.set(f.path,'done');raws++;state()}continue}
+    let x;try{x=await f.h.getFile()}catch{continue}
+    const sig=x.size+'|'+x.lastModified;if(!x.size||o!==sig){seen.set(f.path,sig);continue}   // รอให้กล้องเขียนไฟล์เสร็จ: ขนาดนิ่ง 2 รอบ
+    let bm;try{bm=await createImageBitmap(x,{resizeWidth:300,resizeQuality:'low'})}catch{o_bad(f.path);continue}
+    seen.set(f.path,'done');
+    const c=new OffscreenCanvas(bm.width,bm.height);c.getContext('2d').drawImage(bm,0,0);bm.close();
+    add({name:f.name,h:f.h,t:x.lastModified,key:new MD5().update(new TextEncoder().encode(f.path+'|'+sig)).hex(),th:URL.createObjectURL(await c.convertToBlob({type:'image/jpeg',quality:.7}))});
+  }
+}
+const tries=new Map();function o_bad(p){const n=(tries.get(p)||0)+1;tries.set(p,n);if(n>20){seen.set(p,'done');broken++;state()}}let broken=0;
+function add(p){
+  p.st=drv.md.has('s'+p.key)?'ok':val('mode')==='auto'?'wait':'new';p.id=drv.ids[p.key];p.bk=0;all.push(p);
+  const b=p.el=el('button',null,'ph');b.type='button';const i=el('img');i.src=p.th;i.alt=p.name;p.tx=el('span');b.append(i,p.tx);b.onclick=()=>{if(p.st==='new'||p.st==='bad'){p.on=!p.on;show(p);state()}else if(p.st==='ok')drop(p)};$('grid').prepend(b);show(p);state();
+}
+function show(p){p.el.className='ph'+(p.st==='ok'?' ok':p.st==='bad'?' bad':'')+(p.on?' on':'');p.tx.textContent={new:'ยังไม่ส่ง',wait:'รอส่ง',up:'กำลังส่ง '+(p.pc||0)+'%',ok:'ขึ้น Drive แล้ว',bad:p.err||'ไม่สำเร็จ'}[p.st];p.el.setAttribute('aria-pressed',!!p.on)}
+async function pump(){
+  while(running&&busy<2&&Date.now()>pause){const p=all.find(p=>p.st==='wait');if(!p)break;p.st='up';p.pc=0;show(p);busy++;send(p).finally(()=>{busy--;state();pump()})}state();
+}
+/* กดรูปที่ขึ้นแล้ว = เอาออก ไปอยู่ถังขยะของ Drive กู้ได้ 30 วัน ต้นฉบับในเครื่องยังอยู่ */
+async function drop(p){
+  if(!p.id||!confirm('เอารูป '+p.name+' ออกจาก Drive ไหม\nแขกจะไม่เห็นรูปนี้ ต้นฉบับในเครื่องยังอยู่ กดส่งใหม่ได้'))return;
+  try{await call(API+'/files/'+p.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});p.id=null;p.st='bad';p.err='เอาออกแล้ว กดเลือกเพื่อส่งใหม่';drv.md.delete('s'+p.key)}catch(e){alert('เอาออกไม่ได้: '+e.message)}show(p);state();
+}
+let net='';
+async function send(p){
+  try{
+    const f=await make(await p.h.getFile());p.id=await gput(drv,p.name.replace(/\.[^.]+$/,f.type==='image/jpeg'?'.jpg':'$&'),f,await md5of(f),o=>{p.pc=Math.round(o/f.size*100);show(p)},p.key,'s');
+    p.st='ok';net='';
+  }catch(e){
+    if(e.fatal){p.st='wait';net=e.message+' เคลียร์ที่ใน Drive แล้วโปรแกรมจะส่งต่อเอง';pause=Date.now()+60000}
+    else if(stopped)p.st='wait';
+    else if(e.message==='เน็ตหลุด'||e.status>=500||e.status===429){p.st='wait';net='เน็ตหลุด รูปเก็บคิวไว้ จะส่งต่อเองเมื่อเน็ตมา';pause=Date.now()+8000}
+    else if((p.n=(p.n||0)+1)<4){p.st='wait';pause=Date.now()+3000}
+    else{p.st='bad';p.err='ไม่สำเร็จ กดเลือกเพื่อส่งใหม่'}
+  }
+  show(p);
+}
+/* สำรองต้นฉบับลงอีกดิสก์ ไม่ทับไฟล์เดิม ตรวจขนาดหลังก๊อป */
+let bking=false,bkerr='';
+async function run2(){
+  if(bking||!backup||!running)return;bking=true;
+  for(const p of all){if(!backup||stopped)break;if(p.bk)continue;
+    try{
+      const f=await p.h.getFile(),d=await(backup.getDirectoryHandle(jobName(),{create:true}));let nm=p.name,hit=false;
+      for(let i=2;;i++){const x=await exists(d,nm);if(!x)break;if((await x.getFile()).size===f.size){hit=true;break}nm=alt(p.name,i)}
+      if(!hit){const h=await d.getFileHandle(nm,{create:true}),w=await h.createWritable();await f.stream().pipeTo(w);if((await h.getFile()).size!==f.size)throw Error('ไฟล์ไม่ครบ')}
+      p.bk=1;bkerr='';
+    }catch(e){bkerr='สำรองลงดิสก์ไม่ได้ '+(e.name==='QuotaExceededError'?'ดิสก์เต็ม':'ดิสก์อาจหลุด')+' จะลองใหม่เอง';break}
+  }
+  bking=false;state();
+}
+const jobName=()=>$('job').value.trim().replace(/[\\/:*?"<>|]/g,' ').trim()||'งาน';
+function state(){
+  if(!drv)return;const c=s=>all.filter(p=>p.st===s).length;$('n0').textContent=all.length;$('n1').textContent=c('ok');$('n2').textContent=c('wait')+c('up');$('n3').textContent=all.filter(p=>p.bk).length;
+  const on=all.filter(p=>p.on).length;$('pickbar').hidden=val('mode')!=='pick'&&!c('bad')&&!on;$('sendsel').disabled=!on;$('sendsel').textContent=on?`ส่งที่เลือก ${on} รูป`:'ส่งที่เลือก';
+  const bad=!$('relog').hidden?'สิทธิ์ Google หมดเวลา กดล็อกอินเพื่อส่งต่อ รูปที่ถ่ายยังเก็บคิวไว้':[lost,net,bkerr].filter(Boolean).join(' · ');
+  $('stat').className=bad?'bad':'good';$('stat').textContent=bad||(running?'กำลังเฝ้าโฟลเดอร์ "'+src.name+'" ถ่ายได้เลย':'จบงานแล้ว');
+  $('gridmsg').textContent=[all.length?'':'ถ่ายรูปได้เลย รูปใหม่จะขึ้นตรงนี้',raws?`มีไฟล์ RAW ${raws} ไฟล์ โปรแกรมส่งเฉพาะ JPEG ตั้งกล้องให้ถ่าย JPEG ด้วย`:'',broken?`เปิดไม่ได้ ${broken} ไฟล์`:''].filter(Boolean).join(' · ');
+}
+$('sendsel').onclick=()=>{for(const p of all)if(p.on){p.on=false;p.n=0;p.st='wait';show(p)}pump()};
+$('selall').onclick=()=>{for(const p of all)if(p.st==='new'){p.on=true;show(p)}state()};$('selno').onclick=()=>{for(const p of all)if(p.on){p.on=false;show(p)}state()};
+const link=()=>'https://drive.google.com/drive/folders/'+drv.id;
+$('copyl').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('copyl').textContent='คัดลอกแล้ว ไปวางตอนสร้างงานในเมนูบูธ'}catch{prompt('ลิงก์โฟลเดอร์',link())}};
+const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)wake()});
+$('go').onclick=async()=>{$('go').disabled=true;$('gomsg').textContent='กำลังเตรียมโฟลเดอร์ใน Drive...';
+  try{stopped=false;drv=await gopen(jobName())}catch(e){alert('เตรียมโฟลเดอร์ใน Drive ไม่ได้: '+e.message);ready();return}
+  running=true;$('setup').hidden=$('go').hidden=$('gomsg').hidden=true;$('run').hidden=false;document.querySelector('main').insertBefore($('run'),$('opts'));$('opth').textContent='เปลี่ยนแบบได้ระหว่างงาน มีผลกับรูปถัดไป';$('openl').href=link();wake();state()};
+$('stop').onclick=()=>{const n=all.filter(p=>p.st==='wait'||p.st==='up').length;if(n&&!confirm(`ยังส่งไม่เสร็จ ${n} รูป จบเลยไหม`))return;stopped=true;running=false;const w=wakeup;waitTok=wakeup=null;w?.();$('relog').hidden=true;$('stop').hidden=true;$('opts').hidden=true;lock?.release?.();state()};
+addEventListener('beforeunload',e=>{if(running)e.preventDefault()});
+if(!window.showDirectoryPicker){$('nosup').hidden=false;$('setup').hidden=$('opts').hidden=$('go').hidden=true}else{preview();ready()}
+</script></body></html>
