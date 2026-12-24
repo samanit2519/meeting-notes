@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>เลือกรูป · พันเก้า สตูดิโอ</title><link rel="icon" href="../logo/logo.webp">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#1d1f21;color:#eceae6;font:17px/1.5 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:#33373a;border:0;border-radius:8px;padding:11px 18px;min-height:46px;cursor:pointer}
+button:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}button:disabled{opacity:.45}
+.y{background:#f2b632;color:#1d1f21;font-weight:700}
+#top{position:sticky;top:0;z-index:5;background:#141516;padding:10px 14px 0}
+.who{display:flex;align-items:center;gap:10px}.who img{height:38px}.who b{display:block;line-height:1.25;overflow-wrap:anywhere}.who small{color:#a5a8aa}
+.cnt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:8px}
+.cnt strong{font-size:27px;line-height:1.2;color:#f2b632;font-variant-numeric:tabular-nums}.cnt.full #left{color:#f2b632;font-weight:700}
+.bar{height:7px;border-radius:9px;background:#33373a;overflow:hidden;margin:5px 0 8px}.bar i{display:block;height:100%;width:0;background:#f2b632;transition:width .2s}
+.tabs{display:flex;margin:0 -14px}.tabs button{flex:1;background:none;border-radius:0;border-bottom:3px solid transparent;padding:8px 4px;color:#a5a8aa}.tabs .on{color:#eceae6;border-color:#f2b632;font-weight:700}
+#hint{margin:0;padding:10px 14px 2px;color:#a5a8aa;font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 4px 120px}
+@media(min-width:700px){#grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));padding-inline:14px;gap:7px}}
+.p{position:relative;aspect-ratio:1;background:#2a2d30;border-radius:5px;overflow:hidden}
+.p .pick{position:absolute;inset:0;width:100%;height:100%;padding:0;border-radius:5px;background:none}
+.p img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .2s;pointer-events:none}.p img[src]{opacity:1}
+.p .tick{position:absolute;top:6px;left:6px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#0007;pointer-events:none}
+.p.s .pick{box-shadow:inset 0 0 0 5px #f2b632}.p.s .tick{background:#f2b632;border-color:#f2b632}
+.p.s .tick::after{content:"";position:absolute;left:8px;top:3px;width:7px;height:13px;border:solid #1d1f21;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.p .big{position:absolute;right:0;bottom:0;width:46px;height:46px;min-height:0;padding:0;background:none;display:grid;place-items:center}
+.p .big span{width:32px;height:32px;border-radius:50%;background:#000a;display:grid;place-items:center}
+#foot{position:fixed;inset:auto 0 0;z-index:5;background:#141516;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+#foot span{flex:1;font-size:15px;color:#a5a8aa}
+.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:#a5a8aa}
+#view{position:fixed;inset:0;z-index:9;background:#0d0e0f;display:flex;flex-direction:column}[hidden]{display:none!important}
+#stage{flex:1;min-height:0;display:grid;place-items:center;position:relative;touch-action:pan-y}#stage canvas{max-width:100%;max-height:100%;position:absolute;inset:0;margin:auto}
+#vtop,#vbot{display:flex;align-items:center;gap:8px;padding:10px 12px}#vtop span{flex:1}#vbot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}#vbot #vpick{flex:1}
+#vload{color:#a5a8aa}
+dialog{border:0;border-radius:14px;background:#2a2d30;color:#eceae6;max-width:370px;width:calc(100% - 32px);padding:22px}dialog::backdrop{background:#000b}
+dialog h2{margin:0 0 8px;font-size:21px;line-height:1.35}dialog p{margin:0 0 18px;white-space:pre-line}dialog div{display:flex;flex-direction:column;gap:9px}
+#gate{min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:10px}#gate img{width:130px}#gate p{margin:0;max-width:340px}
+#lock{background:#1f3d2a;padding:14px;text-align:center}#lock b{font-size:19px}
+</style></head><body>
+<div id="gate"><img src="../logo/logo.webp" alt="พันเก้า สตูดิโอ"><p id="gmsg" role="status">กำลังเปิดรูปของคุณ รอสักครู่</p><button id="gagain" class="y" hidden>ลองใหม่</button></div>
+<div id="app" hidden>
+  <div id="top">
+    <div class="who"><img src="../logo/logo.webp" alt=""><div><b id="name"></b><small>พันเก้า สตูดิโอ</small></div></div>
+    <div class="cnt" id="cnt"><strong id="num"></strong><span id="left" role="status"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="tabs"><button data-t="all"></button><button data-t="sel"></button><button data-t="not"></button></div>
+  </div>
+  <div id="lock" hidden><b>ยืนยันเรียบร้อยแล้ว ขอบคุณค่ะ</b><br>ร้านได้รับรายการของคุณแล้ว ถ้าอยากเปลี่ยนรูป แจ้งร้านให้เปิดให้เลือกใหม่ได้</div>
+  <p id="hint">แตะรูปเพื่อเลือก แตะอีกครั้งเพื่อเอาออก กดแว่นขยายเพื่อดูรูปใหญ่</p>
+  <div id="grid"></div>
+  <div id="foot"><span id="save" role="status"></span><button class="y" id="done">เลือกเสร็จแล้ว</button></div>
+</div>
+<div id="view" hidden><div id="vtop"><span id="vn"></span><button id="vx">ปิด</button></div><div id="stage"><span id="vload">กำลังโหลด</span><canvas id="cv"></canvas></div>
+  <div id="vbot"><button id="vp" aria-label="รูปก่อนหน้า">ก่อน</button><button id="vpick"></button><button id="vnx" aria-label="รูปถัดไป">ถัดไป</button></div></div>
+<dialog id="dlg"><h2 id="dt"></h2><p id="dm"></p><div id="db"></div></dialog>
+<script src="api.js?v=1"></script>
+<script>
+G=(Q.get('g')||'').replace(/[^\w-]/g,'');
+const J=(Q.get('j')||'').replace(/[^A-Za-z0-9]/g,''),KEY='pick_'+J;
+let files=[],sel=new Set,ops=new Map,limit=0,open=true,wm=true,tab='all',saving=null,timer,vi=0,vlist=[],bad=false;
+const th=new Thumbs(ids=>call('clientThumbs',J,ids,400)),bigs=new Map;
+
+function ask(t,m,btns){return new Promise(ok=>{$('dt').textContent=t;$('dm').textContent=m;$('db').replaceChildren(...btns.map(([l,v,c])=>{const b=document.createElement('button');b.textContent=l;b.className=c||'';b.onclick=()=>{$('dlg').onclose=null;$('dlg').close();ok(v)};return b}));$('dlg').onclose=()=>ok(null);if(!$('dlg').open)$('dlg').showModal()})}
+
+async function start(){
+  $('gagain').hidden=true;$('gmsg').textContent='กำลังเปิดรูปของคุณ รอสักครู่';
+  if(!G||!J){$('gmsg').textContent='ลิงก์ไม่ครบ ขอลิงก์ใหม่จากร้านอีกครั้ง';return}
+  try{
+    const r=await call('clientOpen',J);files=r.files;
+    try{for(const [k,v] of JSON.parse(store.get(KEY)||'[]'))ops.set(k,v)}catch{}
+    take(r);$('name').textContent=r.name;document.title='เลือกรูป · '+r.name;$('gate').hidden=true;$('app').hidden=false;draw();if(ops.size)later(0);
+  }catch(e){$('gmsg').textContent=e.message;$('gagain').hidden=false}
+}
+$('gagain').onclick=start;
+
+/* รวมรายการจากร้านกับที่เพิ่งแตะแต่ยังส่งไม่ถึง */
+function take(r){
+  limit=r.limit;wm=r.watermark;open=r.state==='open';
+  const has=new Set(files);sel=new Set(r.sel.filter(x=>has.has(x)));
+  if(!open){ops.clear();keep()}
+  for(const [k,v] of ops)if(!v)sel.delete(k);
+  for(const [k,v] of ops)if(v){if(sel.has(k))continue;if(sel.size<limit&&has.has(k))sel.add(k);else ops.delete(k)}
+}
+function keep(){ops.size?store.set(KEY,JSON.stringify([...ops])):store.del(KEY)}
+
+function draw(){
+  const list=files.filter(f=>tab==='all'||sel.has(f)===(tab==='sel'));
+  $('grid').replaceChildren(...list.map(id=>{
+    const p=document.createElement('div');p.className='p';p.dataset.p=id;const n=files.indexOf(id)+1;
+    p.innerHTML=`<button class="pick"><img alt="รูปที่ ${n}" draggable="false" data-id="${id}"></button><i class="tick"></i><button class="big" aria-label="ดูรูปที่ ${n} แบบใหญ่"><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 22 22M10 7v6M7 10h6"/></svg></span></button>`;
+    p.firstChild.onclick=()=>toggle(id);p.lastChild.onclick=()=>show(id,list);return p}));
+  if(!list.length){const e=document.createElement('p');e.className='empty';e.textContent=tab==='sel'?'ยังไม่ได้เลือกรูป กลับไปที่ "ทั้งหมด" แล้วแตะรูปที่ชอบ':'เลือกครบทุกรูปแล้ว';$('grid').append(e)}
+  document.querySelectorAll('#grid img').forEach(i=>th.watch(i));paint();
+}
+function paint(){
+  const n=sel.size,l=limit-n;
+  $('num').textContent=`เลือกแล้ว ${n} / ${limit}`;$('left').textContent=l>0?`เหลืออีก ${l} รูป`:'เหลือ 0 ครบแล้ว';$('cnt').classList.toggle('full',l<=0);$('bar').style.width=Math.min(100,n/limit*100)+'%';
+  const T={all:`ทั้งหมด ${files.length}`,sel:`เลือกแล้ว ${n}`,not:`ยังไม่เลือก ${files.length-n}`};
+  document.querySelectorAll('.tabs button').forEach(b=>{b.textContent=T[b.dataset.t];b.classList.toggle('on',b.dataset.t===tab)});
+  document.querySelectorAll('.p').forEach(p=>{const s=sel.has(p.dataset.p);p.classList.toggle('s',s);p.firstChild.setAttribute('aria-pressed',s)});
+  $('lock').hidden=open;$('foot').hidden=!open;$('hint').hidden=!open;
+  $('save').textContent=bad?'ยังส่งไม่ได้ กำลังลองใหม่':ops.size||saving?'กำลังบันทึก':n?'บันทึกแล้ว ปิดแล้วกลับมาเลือกต่อได้':'';
+  if(!$('view').hidden)vpaint();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw();scrollTo(0,0)});
+
+async function toggle(id){
+  if(!open)return;
+  if(sel.has(id)){sel.delete(id);ops.set(id,0)}
+  else if(sel.size>=limit){
+    if(await ask(`ครบ ${limit} รูปแล้ว`,'เลือกเพิ่มไม่ได้แล้ว\nถ้าอยากได้รูปนี้ ต้องเอารูปอื่นออกก่อน',[['ดูรูปที่เลือกแล้ว',1,'y'],['ปิด',0]])){$('view').hidden=true;tab='sel';draw();scrollTo(0,0)}
+    return}
+  else{sel.add(id);ops.set(id,1)}
+  keep();paint();later(900);
+}
+function later(ms){clearTimeout(timer);timer=setTimeout(push,ms)}
+async function push(){
+  if(saving)return saving;if(!ops.size)return;
+  const sent=[...ops];
+  saving=(async()=>{
+    try{const r=await call('clientSave',J,sent);bad=false;for(const [k,v] of sent)if(ops.get(k)===v)ops.delete(k);keep();const a=open;take(r);if(a!==open)draw()}
+    catch(e){if(e instanceof NetError||/ยุ่ง/.test(e.message)){bad=true;later(5000)}else{ops.clear();keep();await ask('บันทึกไม่ได้',e.message,[['ปิด',1,'y']])}}
+  })();
+  paint();await saving;saving=null;paint();if(ops.size&&!bad)later(300);
+}
+addEventListener('visibilitychange',async()=>{if(document.hidden){if(ops.size)push()}else if(files.length&&!saving&&!ops.size){try{const r=await call('clientSync',J);if(!ops.size&&!saving){take(r);tab==='all'?paint():draw()}}catch{}}});
+addEventListener('online',()=>ops.size&&later(0));
+
+$('done').onclick=async()=>{
+  const n=sel.size;if(!n)return ask('ยังไม่ได้เลือกรูป','แตะรูปที่ชอบก่อน แล้วค่อยกดปุ่มนี้',[['ตกลง',1,'y']]);
+  const v=await ask(n<limit?`เลือกไว้ ${n} จาก ${limit} รูป`:`เลือกครบ ${n} รูปแล้ว`,(n<limit?`ยังเลือกเพิ่มได้อีก ${limit-n} รูป\n`:'')+'ยืนยันแล้วจะแก้เองไม่ได้ ต้องแจ้งร้านให้เปิดให้ใหม่',[[`ยืนยัน ${n} รูปนี้`,1,'y'],['ดูรูปที่เลือกอีกครั้ง',2],['เลือกต่อ',0]]);
+  if(v===2){tab='sel';draw();scrollTo(0,0)}
+  if(v!==1)return;
+  $('done').disabled=true;$('done').textContent='กำลังส่ง';clearTimeout(timer);
+  try{if(saving)await saving;
+    const sent=[...ops],r=await call('clientConfirm',J,sent,n);for(const [k,x] of sent)if(ops.get(k)===x)ops.delete(k);keep();take(r);
+    if(r.changed)await ask('รายการเพิ่งเปลี่ยน',`มีอีกเครื่องเปิดลิงก์นี้แล้วแก้รูปที่เลือก ตอนนี้มี ${sel.size} รูป\nตรวจดูก่อน แล้วกดยืนยันอีกครั้ง`,[['ตรวจดู',1,'y']]);
+    tab='sel';draw();scrollTo(0,0);
+  }catch(e){await ask('ส่งไม่สำเร็จ',e.message,[['ตกลง',1,'y']]);if(ops.size)later(500)}
+  $('done').disabled=false;$('done').textContent='เลือกเสร็จแล้ว';
+};
+
+/* ดูรูปใหญ่ วาดลงผืนผ้าใบพร้อมลายน้ำ */
+function show(id,list){vlist=list.slice();vi=vlist.indexOf(id);$('view').hidden=false;document.body.style.overflow='hidden';vdraw()}
+function hide(){$('view').hidden=true;document.body.style.overflow='';if(tab!=='all')draw()}
+$('vx').onclick=hide;
+function go(d){const n=vi+d;if(n<0||n>=vlist.length)return;vi=n;vdraw()}
+$('vp').onclick=()=>go(-1);$('vnx').onclick=()=>go(1);$('vpick').onclick=()=>toggle(vlist[vi]);
+addEventListener('keydown',e=>{if($('view').hidden||$('dlg').open)return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);if(e.key==='Escape')hide()});
+let sx=0,sy=0;$('stage').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('stage').addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)*1.5)go(x<0?1:-1)});
+function vpaint(){const id=vlist[vi],s=sel.has(id);$('vn').textContent=`รูปที่ ${files.indexOf(id)+1} · เลือกแล้ว ${sel.size} / ${limit}`;$('vpick').textContent=open?(s?'เอาออก':'เลือกรูปนี้'):(s?'รูปนี้เลือกไว้':'ไม่ได้เลือก');$('vpick').className=open&&!s?'y':'';$('vpick').disabled=!open;$('vp').disabled=vi<1;$('vnx').disabled=vi>=vlist.length-1}
+function big(id){if(!bigs.has(id)){const p=call('clientThumbs',J,[id],1200).then(r=>{if(!r[0]?.data)throw 0;return r[0].data});bigs.set(id,p);p.catch(()=>bigs.delete(id));if(bigs.size>24)bigs.delete(bigs.keys().next().value)}return bigs.get(id)}
+async function vdraw(){
+  const id=vlist[vi];vpaint();$('vload').textContent='กำลังโหลด';const small=th.data.get(id);$('cv').hidden=true;if(small)await put(small,id);
+  try{await put(await big(id),id);if(vlist[vi+1])big(vlist[vi+1]).catch(()=>{})}catch{if(vlist[vi]===id&&!small)$('vload').textContent='โหลดรูปนี้ไม่ได้ ลองใหม่อีกครั้ง'}
+}
+async function put(src,id){
+  const im=new Image;im.src=src;await im.decode();if(vlist[vi]!==id)return;
+  const c=$('cv'),x=c.getContext('2d'),k=Math.max(1,1200/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;x.drawImage(im,0,0,c.width,c.height);
+  if(wm){x.save();x.translate(c.width/2,c.height/2);x.rotate(-Math.PI/7);x.font='700 54px Sarabun,Thonburi,sans-serif';x.textAlign='center';x.fillStyle='#ffffff4d';x.strokeStyle='#00000026';x.lineWidth=2;
+    for(let r=-3;r<=3;r++)for(let q=-2;q<=2;q++){const a=q*520+(r%2)*260,b=r*250;x.strokeText('พันเก้า สตูดิโอ',a,b);x.fillText('พันเก้า สตูดิโอ',a,b)}x.restore()}
+  c.hidden=false;
+}
+document.addEventListener('contextmenu',e=>e.preventDefault());
+start();
+</script></body></html>
