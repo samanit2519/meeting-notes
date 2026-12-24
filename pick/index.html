@@ -53,7 +53,7 @@ dialog h2{margin:0 0 8px;font-size:21px;line-height:1.35}dialog p{margin:0 0 18p
 <div id="view" hidden><div id="vtop"><span id="vn"></span><button id="vx">ปิด</button></div><div id="stage"><span id="vload">กำลังโหลด</span><canvas id="cv"></canvas></div>
   <div id="vbot"><button id="vp" aria-label="รูปก่อนหน้า">ก่อน</button><button id="vpick"></button><button id="vnx" aria-label="รูปถัดไป">ถัดไป</button></div></div>
 <dialog id="dlg"><h2 id="dt"></h2><p id="dm"></p><div id="db"></div></dialog>
-<script src="api.js?v=3"></script>
+<script src="api.js?v=4"></script>
 <script>
 G=(Q.get('g')||'').replace(/[^\w-]/g,'')||SHOP;
 const J=(Q.get('j')||'').replace(/[^A-Za-z0-9]/g,''),KEY='pick_'+J;
@@ -124,6 +124,8 @@ async function push(){
   paint();await saving;saving=null;paint();if(ops.size&&!bad)later(300);
 }
 addEventListener('visibilitychange',async()=>{if(document.hidden){if(ops.size)push()}else if(files.length&&!saving&&!ops.size){try{const r=await call('clientSync',J);if(!ops.size&&!saving){take(r);tab==='all'?paint():draw()}}catch{}}});
+/* ล็อกอยู่: คอยดูว่าร้านเปิดให้เลือกใหม่หรือยัง */
+setInterval(async()=>{if(open||document.hidden||!files.length)return;try{const r=await call('clientSync',J);if(!open&&r.state==='open'){take(r);tab='all';draw();ask('เลือกรูปใหม่ได้แล้ว','ร้านเปิดให้แล้ว รูปที่เลือกไว้เดิมยังอยู่ เอาออกหรือเพิ่มได้เลย',[['เริ่มเลือก',1,'y']])}}catch{}},12000);
 addEventListener('online',()=>ops.size&&later(0));
 
 $('done').onclick=async()=>{

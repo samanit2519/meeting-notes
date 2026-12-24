@@ -37,7 +37,7 @@ dialog p{white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}#qr{backgro
 
 <dialog id="dlg"><h2 id="dt"></h2><div id="qr" hidden></div><p id="dm"></p><div id="dx"></div><div class="row" id="db"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="api.js?v=3"></script>
+<script src="api.js?v=4"></script>
 <script>
 $('ver').textContent='1009 Studio · รุ่น '+VERSION;
 const gid=s=>(String(s||'').match(/\/s\/([\w-]{20,})/)||String(s||'').match(/^([\w-]{20,})$/)||[])[1]||'';
@@ -117,7 +117,8 @@ const back=(j,btn)=>run(btn,'กำลังย้ายกลับ',async()=>{
   let t=0;const {errs}=await loop('moveBackBatch',j,'กำลังย้ายกลับ',j.count,r=>`ย้ายกลับแล้ว ${j.count-r.left}`);await say(errs.length?'บางรูปย้ายกลับไม่ได้':'ย้ายกลับครบแล้ว',errText(errs))});
 const reopen=(j,btn)=>run(btn,'กำลังเปิด',async()=>{if(await box('เปิดให้ลูกค้าเลือกใหม่?',(j.state==='moved'?'รูปที่ย้ายไปแล้วจะถูกย้ายกลับที่เดิมก่อน\n':'')+'รูปที่เลือกไว้ยังอยู่ ลูกค้าเปิดลิงก์เดิมแล้วแก้ได้เลย',[['เปิดให้เลือก',1,'y'],['ยกเลิก',0]])!==1)return;
   if(j.state==='moved'){const {errs}=await loop('moveBackBatch',j,'กำลังย้ายรูปกลับ',j.count,r=>`ย้ายกลับแล้ว ${j.count-r.left}`);if(errs.length)return say('บางรูปย้ายกลับไม่ได้',errText(errs))}
-  jobs=await A('reopenJob',j.id);list();await share(jobs.find(x=>x.id===j.id),'เปิดให้เลือกใหม่แล้ว ใช้ลิงก์และ QR เดิม ส่งให้ลูกค้าอีกครั้งได้เลย')});
+  box('กำลังเปิดให้เลือกใหม่','รอสักครู่',[]);busy=true;try{jobs=await A('reopenJob',j.id)}finally{busy=false}
+  list();await share(jobs.find(x=>x.id===j.id),'เปิดให้เลือกใหม่แล้ว ใช้ลิงก์และ QR เดิม ส่งให้ลูกค้าอีกครั้งได้เลย')});
 const conf=(j,btn)=>run(btn,'ตั้งค่า',async()=>{
   const a=el('input',{type:'number',min:1,max:1000,value:j.limit}),d=el('select',{},...[['','ไม่เปลี่ยน'],['7','7 วันนับจากวันนี้'],['30','1 เดือนนับจากวันนี้'],['90','3 เดือนนับจากวันนี้'],['0','ไม่หมดอายุ']].map(([v,t])=>el('option',{value:v,textContent:t}))),w=el('input',{type:'checkbox',checked:j.watermark});
   const n=el('div',{},el('label',{},'ให้เลือกได้กี่รูป',a),el('label',{},'อายุลิงก์',d),el('label',{className:'k'},w,'ใส่ลายน้ำตอนดูรูปใหญ่'));
