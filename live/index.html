@@ -20,7 +20,7 @@ label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointe
 .ph span{position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:13px;padding:2px 6px;text-align:left}.ph.ok span{color:#8fe0ab}.ph.bad span{color:#ffaaa4}.ph.on{border-color:var(--pick)}.ph.on::after{content:"✓";position:absolute;top:4px;right:4px;background:var(--pick);color:#1d1f21;border-radius:50%;width:28px;height:28px;font-weight:700;line-height:28px;text-align:center}
 [hidden]{display:none!important}@media(max-width:760px){.two{grid-template-columns:1fr}}
 </style></head><body><main>
-<h1>ส่งรูปหน้างาน</h1><p class="sub">พันเก้า สตูดิโอ · ถ่ายแล้วขึ้น Google Drive เอง · รุ่น 2</p>
+<h1>ส่งรูปหน้างาน</h1><p class="sub">พันเก้า สตูดิโอ · ถ่ายแล้วขึ้น Google Drive เอง · รุ่น 3</p>
 <p id="nosup" class="bad" hidden>เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์</p>
 <div id="setup">
 <section><h2>1. โฟลเดอร์ที่รูปจากกล้องเข้า</h2><div class="row"><button id="src" class="main">เลือกโฟลเดอร์</button><span id="srcmsg" class="dim" role="status">โฟลเดอร์เดียวกับที่ตั้งไว้ใน NX Tether · โปรแกรมอ่านอย่างเดียว ไม่ลบไม่แก้</span></div>
@@ -34,9 +34,13 @@ label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointe
 <p style="margin-top:14px"><b>ชุดเจ้าของงาน: ไม่มีลายน้ำ ไม่มีกรอบ</b></p><select id="host" aria-label="ชุดเจ้าของงาน"><option value="4500">อัดได้ถึง 10×12 นิ้ว</option><option value="5262">อัดได้ถึง A3</option><option value="-1">เท่าต้นฉบับ</option><option value="0">ไม่ต้องทำชุดนี้</option></select><p><select id="when" aria-label="ส่งชุดเจ้าของงานเมื่อไร"><option value="end">ไว้ส่งทีหลัง หน้างานส่งชุดแขกอย่างเดียว</option><option value="idle">ส่งระหว่างงาน ตอนชุดแขกว่าง</option></select></p><p class="dim">แยกคนละโฟลเดอร์ แขกไม่เห็น</p>
 <p style="margin-top:14px"><b>สำรองต้นฉบับในดิสก์</b></p><div class="row"><button id="bk">เลือกดิสก์สำรอง</button><button id="bkx" hidden>ไม่สำรอง</button><span id="bkmsg" class="dim">ไม่สำรอง</span></div>
 </div><div>
-<p><b>ชุดแขก: กรอบหรือลายน้ำ</b> เลือกอย่างเดียว</p><label class="o"><input type="radio" name="fr" value="none" checked><span>ไม่ใส่อะไรเลย</span></label><label class="o"><input type="radio" name="fr" value="wm"><span>ลายน้ำเล็ก ๆ จาง ๆ มุมขวาล่าง</span></label><label class="o"><input type="radio" name="fr" value="shop"><span>โลโก้ซ้าย เบอร์ร้านขวา</span></label><label class="o"><input type="radio" name="fr" value="png"><span>กรอบของงานนี้ (ไฟล์ PNG พื้นใส)</span></label>
+<p><b>แต่งรูปก่อนส่ง</b> เปิดหรือปิดแยกกันได้</p><label class="o"><input type="checkbox" id="auto"><span>1. ปรับแสงออโต้<br><span class="dim">ดูแสงและสีขาวทีละรูป แล้วดึงให้พอดี</span></span></label>
+<label class="o"><input type="checkbox" id="pson" disabled><span>2. ใส่พรีเซตทับ <b id="psname"></b><br><span class="dim" id="psmsg">ยังไม่มีพรีเซต ใส่ไฟล์ .xmp จาก Lightroom หรือ .cube (LUT)</span></span></label>
+<div class="row"><button id="psb">เลือกไฟล์พรีเซต</button><input type="file" id="psf" accept=".xmp,.cube" hidden><label id="psa" hidden>ความเข้ม <input type="range" id="psv" min="0" max="100" step="5" value="100" style="vertical-align:middle;accent-color:var(--pick)"> <span id="pst">100%</span></label></div>
+<label class="o" id="hcl"><input type="checkbox" id="hcol"><span>แต่งชุดเจ้าของงานแบบเดียวกันด้วย</span></label>
+<p style="margin-top:14px"><b>ชุดแขก: กรอบหรือลายน้ำ</b> เลือกอย่างเดียว</p><label class="o"><input type="radio" name="fr" value="none" checked><span>ไม่ใส่อะไรเลย</span></label><label class="o"><input type="radio" name="fr" value="wm"><span>ลายน้ำเล็ก ๆ จาง ๆ มุมขวาล่าง</span></label><label class="o"><input type="radio" name="fr" value="shop"><span>โลโก้ซ้าย เบอร์ร้านขวา</span></label><label class="o"><input type="radio" name="fr" value="png"><span>กรอบของงานนี้ (ไฟล์ PNG พื้นใส)</span></label>
 <div id="pngs" class="row" hidden><button id="fl">เลือกกรอบแนวนอน</button><button id="fp">เลือกกรอบแนวตั้ง</button><input type="file" id="ff" accept="image/png" hidden><span id="fmsg" class="dim"></span></div>
-<canvas id="pv" role="img" aria-label="ตัวอย่างรูปที่จะส่ง"></canvas><p class="dim">ตัวอย่าง · กรอบอยู่ที่รูปบน Drive เท่านั้น ต้นฉบับในเครื่องไม่เปลี่ยน · ถ้าใส่กรอบตรงนี้ ให้ปิดกรอบในเมนูบูธ ไม่งั้นกรอบซ้อนสองชั้น</p>
+<canvas id="pv" role="img" aria-label="ตัวอย่างรูปที่จะส่ง"></canvas><p><button id="cmp">กดค้างดูก่อนแต่ง</button></p><p class="dim">ตัวอย่าง · สีและกรอบอยู่ที่รูปบน Drive เท่านั้น ต้นฉบับในเครื่องไม่เปลี่ยน · ถ้าใส่กรอบตรงนี้ ให้ปิดกรอบในเมนูบูธ ไม่งั้นกรอบซ้อนสองชั้น</p>
 </div></div></section>
 <button id="go" class="main big" disabled>เริ่มส่งรูป</button> <span id="gomsg" class="dim"></span>
 <div id="run" hidden>
@@ -45,7 +49,7 @@ label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointe
 <div class="row"><button id="copyl">คัดลอกลิงก์ชุดแขก (ไปวางในเมนูบูธ)</button><a id="openl" class="btn" target="_blank" rel="noopener">เปิดชุดแขกใน Drive</a><a id="openh" class="btn" target="_blank" rel="noopener" hidden>เปิดชุดเจ้าของงานใน Drive</a><button id="hnow" hidden>ส่งชุดเจ้าของงานเลย</button><button id="stop">จบงาน</button></div></section>
 <section><div class="row" id="pickbar" hidden><button id="sendsel" class="main big" disabled>ส่งที่เลือก</button><button id="selall">เลือกที่ยังไม่ส่งทั้งหมด</button><button id="selno">ไม่เลือกเลย</button></div>
 <p class="dim" id="gridmsg">ถ่ายรูปได้เลย รูปใหม่จะขึ้นตรงนี้</p><div id="grid"></div><p class="dim">กดรูปที่ขึ้น Drive แล้ว เพื่อเอาออก · รูปที่ยังไม่ส่งหรือส่งไม่สำเร็จ กดเลือกแล้วส่งได้</p></section></div>
-</main><script>
+</main><script src="../color/color.js?v=22"></script><script>
 const CLIENT_ID='149750183366-ut37ekdgkmd3ub9j2v9rffsgp7ummlk3.apps.googleusercontent.com',SHOP_PHONE='095-410-0009';
 const ROOT='1009 Studio หน้างาน',SCOPE='https://www.googleapis.com/auth/drive.file';
 const API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3/files';
@@ -169,6 +173,22 @@ function exifSeg(buf){
 }
 async function exists(dir,name){try{return await dir.getFileHandle(name)}catch(e){if(e.name==='NotFoundError')return null;throw e}}
 
+/* ---------- แต่งสี (ตัวคำนวณอยู่ใน ../color/color.js ใช้ร่วมกับเมนูคัดรูป) ---------- */
+let lut=loadPreset();
+function tint(bm,x,w,h){
+  const A=$('auto').checked?autoTab(bm):null,P=lut&&$('pson').checked?lut:null;if(!A&&!P)return;
+  const im=x.getImageData(0,0,w,h);applyColor(im.data,A,P,+$('psv').value/100);x.putImageData(im,0,0);
+}
+const colorOn=()=>$('auto').checked||!!(lut&&$('pson').checked);
+function psUi(){$('pson').disabled=!lut;$('psa').hidden=!lut;$('psname').textContent=lut?lut.name:'';$('pst').textContent=$('psv').value+'%';if(lut)$('psmsg').textContent=lut.note||'LUT สีตรงตามไฟล์';$('psb').textContent=lut?'เปลี่ยนพรีเซต':'เลือกไฟล์พรีเซต'}
+$('psb').onclick=()=>$('psf').click();
+$('psf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{lut=await readPreset(f)}catch(x){alert('ใช้ไฟล์นี้ไม่ได้: '+x.message);return}
+  $('pson').checked=true;$('psv').value=100;psUi();save();preview();
+  if(!savePreset(lut))$('psmsg').textContent+=' · ไฟล์ใหญ่ จำไว้ไม่ได้ ครั้งหน้าต้องเลือกใหม่'};
+for(const i of['auto','pson','hcol'])$(i).onchange=()=>{save();preview()};$('psv').oninput=()=>{psUi();save();preview()};
+let raw=false;for(const[e,v]of[['pointerdown',true],['pointerup',false],['pointerleave',false]])$('cmp').addEventListener(e,()=>{if(raw!==v){raw=v;preview()}});
+
 /* ---------- กรอบและย่อรูป ---------- */
 const logo=new Image();logo.src='../logo/logo.webp';logo.onload=()=>preview();
 function deco(x,w,h){
@@ -182,12 +202,12 @@ function deco(x,w,h){
   x.save();x.font=`700 ${u*.042}px "Sarabun","Noto Sans Thai","Leelawadee UI",sans-serif`;x.textAlign='right';x.textBaseline='alphabetic';x.shadowColor='#000c';x.shadowBlur=u*.012;x.fillStyle='#fff';x.fillText('โทร '+SHOP_PHONE,w-m,h-m-u*.01);x.restore();
 }
 async function make(file,big){
-  const edge=big?Math.max(0,big):+$('edge').value,f=big?'none':val('fr');
+  const edge=big?Math.max(0,big):+$('edge').value,f=big?'none':val('fr'),col=colorOn()&&(!big||$('hcol').checked);
   const bm=await createImageBitmap(file);
   try{
-    if(!edge&&(f==='none'||(f==='png'&&!png[bm.width>=bm.height?'l':'p'])))return file;
+    if(!edge&&!col&&(f==='none'||(f==='png'&&!png[bm.width>=bm.height?'l':'p'])))return file;
     const k=edge?Math.min(1,edge/Math.max(bm.width,bm.height)):1,c=new OffscreenCanvas(Math.round(bm.width*k),Math.round(bm.height*k)),x=c.getContext('2d');
-    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);if(!big)deco(x,c.width,c.height);
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);if(col)tint(bm,x,c.width,c.height);if(!big)deco(x,c.width,c.height);
     const out=await c.convertToBlob({type:'image/jpeg',quality:big?.92:.88}),seg=exifSeg(await file.slice(0,262144).arrayBuffer());
     return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
   }finally{bm.close()}
@@ -198,8 +218,8 @@ async function preview(){
   if(newest)try{bm=await createImageBitmap(await newest.getFile())}catch{}
   if(n!==pvn){bm?.close();return}
   const w=bm?.width||3,h=bm?.height||2,k=900/Math.max(w,h);c.width=w*k;c.height=h*k;
-  if(bm){x.drawImage(bm,0,0,c.width,c.height);bm.close()}else{const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#7c8a92');g.addColorStop(1,'#46525a');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
-  deco(x,c.width,c.height);
+  if(bm){x.drawImage(bm,0,0,c.width,c.height);if(!raw&&colorOn())tint(bm,x,c.width,c.height);bm.close()}else{const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#7c8a92');g.addColorStop(1,'#46525a');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+  if(!raw)deco(x,c.width,c.height);
 }
 document.querySelectorAll('[name=fr]').forEach(r=>r.onchange=()=>{$('pngs').hidden=val('fr')!=='png';save();preview()});
 let side='l';$('fl').onclick=()=>{side='l';$('ff').click()};$('fp').onclick=()=>{side='p';$('ff').click()};
@@ -217,10 +237,10 @@ $('bk').onclick=async()=>{const h=await pick({id:'tether-backup',mode:'readwrite
 $('bkx').onclick=()=>{backup=null;$('bkmsg').textContent='ไม่สำรอง';$('bkx').hidden=true};
 function ready(){const m=[];if(!src)m.push('เลือกโฟลเดอร์');if(!tok)m.push('ล็อกอิน Google');if(!$('job').value.trim())m.push('ใส่ชื่องาน');$('go').disabled=m.length>0;$('gomsg').textContent=m.length?'เหลือ: '+m.join(' · '):''}
 $('job').oninput=ready;
-const SET=['mode','fr'];function save(){try{localStorage.setItem('live_set',JSON.stringify({edge:$('edge').value,host:$('host').value,when:$('when').value,mode:val('mode')==='host'?'auto':val('mode')}))}catch{}}   // กรอบไม่จำข้ามงาน เริ่มที่ไม่ใส่เสมอ
-try{const s=JSON.parse(localStorage.getItem('live_set')||'{}');if(s.edge)$('edge').value=s.edge;if(s.host)$('host').value=s.host;if(s.when)$('when').value=s.when;if(s.mode)document.querySelector(`[name=mode][value=${s.mode}]`).checked=true}catch{}
+const SET=['mode','fr'];function save(){try{localStorage.setItem('live_set',JSON.stringify({auto:$('auto').checked,pson:$('pson').checked,hcol:$('hcol').checked,psv:$('psv').value,edge:$('edge').value,host:$('host').value,when:$('when').value,mode:val('mode')==='host'?'auto':val('mode')}))}catch{}}   // กรอบไม่จำข้ามงาน เริ่มที่ไม่ใส่เสมอ
+try{const s=JSON.parse(localStorage.getItem('live_set')||'{}');for(const i of['auto','hcol'])$(i).checked=!!s[i];$('pson').checked=!!(lut&&s.pson);if(s.psv)$('psv').value=s.psv;if(s.edge)$('edge').value=s.edge;if(s.host)$('host').value=s.host;if(s.when)$('when').value=s.when;if(s.mode)document.querySelector(`[name=mode][value=${s.mode}]`).checked=true}catch{}
 $('edge').onchange=save;$('host').onchange=()=>{save();state();hostPump()};document.querySelectorAll('[name=mode]').forEach(r=>r.onchange=()=>{save();modeUi();if(val('mode')==='host'){$('old').checked=true;if(!+$('host').value)$('host').value='4500'}if(running&&val('mode')==='auto')for(const p of all)if(p.st==='new')p.st='wait';state();pump()});
-const modeUi=()=>{$('pickbar').hidden=val('mode')!=='pick'};modeUi();
+psUi();const modeUi=()=>{$('pickbar').hidden=val('mode')!=='pick'};modeUi();
 /* ตัวจับเวลาอยู่ใน Worker เบราว์เซอร์จึงไม่หน่วงตอนย่อหน้าต่างไปเปิด NX Tether */
 const clock=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1500)'])));let scanning=false;
 clock.onmessage=async()=>{if(!running||scanning)return;scanning=true;try{await look();lost=''}catch(e){lost='อ่านโฟลเดอร์รูปไม่ได้ ดิสก์อาจหลุด';state()}scanning=false;pump();run2()};
@@ -241,7 +261,7 @@ async function look(){
 const tries=new Map();function o_bad(p){const n=(tries.get(p)||0)+1;tries.set(p,n);if(n>20){seen.set(p,'done');broken++;state()}}let broken=0;
 function add(p){
   p.st=drv.md.has('s'+p.key)?'ok':{auto:'wait',pick:'new',host:'skip'}[val('mode')];p.id=drv.ids[p.key];p.bk=0;p.hs=!!hd?.md.has('h'+p.key);all.push(p);
-  const b=p.el=el('button',null,'ph');b.type='button';const i=el('img');i.src=p.th;i.alt=p.name;p.tx=el('span');b.append(i,p.tx);b.onclick=()=>{if(p.st==='new'||p.st==='bad'){p.on=!p.on;show(p);state()}else if(p.st==='ok')drop(p)};$('grid').prepend(b);show(p);state();
+  const b=p.el=el('button',null,'ph');b.type='button';const i=el('img');i.src=p.th;i.alt=p.name;p.tx=el('span');b.append(i,p.tx);b.onclick=()=>{if(p.st==='new'||p.st==='bad'){p.on=!p.on;show(p);state()}else if(p.st==='ok')drop(p)};$('grid').prepend(b);show(p);state();newest=p.h;clearTimeout(add.t);add.t=setTimeout(preview,400);
 }
 function show(p){p.el.className='ph'+(p.st==='ok'?' ok':p.st==='bad'?' bad':'')+(p.on?' on':'');p.tx.textContent=p.hs&&p.st==='skip'?'ชุดเจ้าของงานขึ้นแล้ว':{skip:'รอส่งชุดเจ้าของงาน',new:'ยังไม่ส่ง',wait:'รอส่ง',up:'กำลังส่ง '+(p.pc||0)+'%',ok:'ขึ้น Drive แล้ว',bad:p.err||'ไม่สำเร็จ'}[p.st];p.el.setAttribute('aria-pressed',!!p.on)}
 async function pump(){
@@ -312,7 +332,7 @@ $('copyl').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)wake()});
 $('go').onclick=async()=>{$('go').disabled=true;$('gomsg').textContent='กำลังเตรียมโฟลเดอร์ใน Drive...';
   try{stopped=false;drv=await gopen(jobName())}catch(e){alert('เตรียมโฟลเดอร์ใน Drive ไม่ได้: '+e.message);ready();return}
-  running=true;$('setup').hidden=$('go').hidden=$('gomsg').hidden=true;$('run').hidden=false;document.querySelector('main').insertBefore($('run'),$('opts'));$('opth').textContent='เปลี่ยนแบบได้ระหว่างงาน มีผลกับรูปถัดไป';$('openl').href=link();wake();state()};
+  running=true;$('setup').hidden=$('go').hidden=$('gomsg').hidden=true;$('run').hidden=false;document.querySelector('main').insertBefore($('run'),$('opts'));$('opth').textContent='เปลี่ยนแบบได้ระหว่างงาน มีผลกับรูปถัดไป รูปที่ส่งไปแล้วไม่เปลี่ยน';$('openl').href=link();wake();state()};
 $('stop').onclick=()=>{const n=all.filter(p=>p.st==='wait'||p.st==='up').length,m=hleft();if((n||m)&&!confirm((n?`ชุดแขกยังส่งไม่เสร็จ ${n} รูป\n`:'')+(m?`ชุดเจ้าของงานยังไม่ได้ส่ง ${m} รูป ส่งทีหลังได้ เปิดเมนูนี้ใหม่ ใส่ชื่องานเดิม แล้วเลือก "ส่งเฉพาะชุดเจ้าของงาน"\n`:'')+'จบเลยไหม'))return;stopped=true;running=false;const w=wakeup;waitTok=wakeup=null;w?.();$('relog').hidden=true;$('stop').hidden=true;$('opts').hidden=true;lock?.release?.();state()};
 addEventListener('beforeunload',e=>{if(running)e.preventDefault()});
 if(!window.showDirectoryPicker){$('nosup').hidden=false;$('setup').hidden=$('opts').hidden=$('go').hidden=true}else{preview();ready()}

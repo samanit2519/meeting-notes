@@ -1,0 +1,75 @@
+/* ---------- แต่งสี ใช้ร่วมกันทุกเมนู: ออโต้ทีละรูปก่อน แล้วใส่พรีเซต 1 ตัวทับ (พรีเซตแปลงเป็นตารางสี 3 มิติ) ---------- */
+const cl=x=>x<0?0:x>1?1:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},lum=(r,g,b)=>.2126*r+.7152*g+.0722*b;
+function parseCube(t){
+  const n=+(/^\s*LUT_3D_SIZE\s+(\d+)/mi.exec(t)||[])[1];if(!n)throw Error(/LUT_1D_SIZE/i.test(t)?'เป็น LUT แบบ 1D ใช้ไม่ได้ ต้องเป็นแบบ 3D':'ไม่ใช่ไฟล์ .cube ที่ใช้ได้');if(n<2||n>65)throw Error('ตาราง LUT ใหญ่เกินไป เลือกไม่เกิน 64');
+  const dom=k=>(new RegExp('^\\s*'+k+'\\s+(.+)$','mi').exec(t)||[])[1]?.trim().split(/\s+/).map(Number);
+  if((dom('DOMAIN_MIN')||[0]).some(x=>x!==0)||(dom('DOMAIN_MAX')||[1]).some(x=>x!==1))throw Error('LUT นี้ทำมาสำหรับ LOG หรือ HDR ใช้กับรูป JPEG ไม่ได้');
+  const d=new Float32Array(n*n*n*3);let i=0;for(const l of t.split('\n')){const m=/^\s*(-?[\d.][\d.eE+-]*)\s+(-?[\d.][\d.eE+-]*)\s+(-?[\d.][\d.eE+-]*)\s*$/.exec(l);if(m&&i<d.length){d[i++]=cl(+m[1]);d[i++]=cl(+m[2]);d[i++]=cl(+m[3])}}
+  if(i!==d.length)throw Error('ไฟล์ .cube ไม่ครบ');return{n,d,note:''};
+}
+function curve(pts){   // เส้นโค้งเรียบที่ไม่ย้อนกลับ
+  if(!pts||pts.length<2||pts.every(([x,y])=>Math.abs(x-y)<.002))return null;const n=pts.length,h=[],m=[],t=[];
+  for(let i=0;i<n-1;i++){h[i]=Math.max(1e-4,pts[i+1][0]-pts[i][0]);m[i]=(pts[i+1][1]-pts[i][1])/h[i]}t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:2*m[i-1]*m[i]/(m[i-1]+m[i]);
+  return x=>{if(x<=pts[0][0])return pts[0][1];if(x>=pts[n-1][0])return pts[n-1][1];let i=0;while(x>pts[i+1][0])i++;const u=(x-pts[i][0])/h[i],a=u*u,b=a*u;return cl((2*b-3*a+1)*pts[i][1]+(b-2*a+u)*h[i]*t[i]+(3*a-2*b)*pts[i+1][1]+(b-a)*h[i]*t[i+1])};
+}
+function parseXmp(t){
+  const D=new DOMParser().parseFromString(t,'application/xml'),v={},lists={};if(D.querySelector('parsererror')||!/camera-raw-settings/.test(t))throw Error('ไม่ใช่พรีเซตของ Lightroom');
+  for(const e of D.getElementsByTagName('*')){if(e.localName==='Description')for(const a of e.attributes)if(a.name.startsWith('crs:')&&!(a.localName in v))v[a.localName]=a.value;
+    if(e.prefix==='crs'){const li=[...e.getElementsByTagName('rdf:li')];if(/^ToneCurvePV2012/.test(e.localName))lists[e.localName]=li.map(x=>x.textContent.split(',').map(z=>+z/255));else if(!e.children.length&&!(e.localName in v))v[e.localName]=e.textContent}}
+  const g=k=>+v[k]||0,p=k=>g(k)/100,C=curve(lists.ToneCurvePV2012),CR=curve(lists.ToneCurvePV2012Red),CG=curve(lists.ToneCurvePV2012Green),CB=curve(lists.ToneCurvePV2012Blue);
+  const N=['Red','Orange','Yellow','Green','Aqua','Blue','Purple','Magenta'],H=[0,30,60,120,180,240,270,300,360],ad=k=>{const a=N.map(n=>p(k+n));a.push(a[0]);return a},gray=/true/i.test(v.ConvertToGrayscale||'');
+  const aH=ad('HueAdjustment'),aS=ad('SaturationAdjustment'),aL=ad(gray?'GrayMixer':'LuminanceAdjustment'),hsl=[...aH,...aS,...aL].some(Boolean);
+  const temp=p('IncrementalTemperature'),tint=p('IncrementalTint'),ev=g('Exposure2012'),con=p('Contrast2012'),hi=p('Highlights2012'),sh=p('Shadows2012'),wh=p('Whites2012'),bl=p('Blacks2012'),vib=p('Vibrance'),sat=p('Saturation');
+  const hue=h=>{h/=60;return[cl(Math.abs(h-3)-1),cl(2-Math.abs(h-2)),cl(2-Math.abs(h-4))]},bal=g('SplitToningBalance')/200;
+  const tones=[['SplitToningShadowHue','SplitToningShadowSaturation',L=>1-ss(.1,.6,L+bal)],['SplitToningHighlightHue','SplitToningHighlightSaturation',L=>ss(.4,.9,L+bal)],['ColorGradeMidtoneHue','ColorGradeMidtoneSat',L=>1-Math.abs(L-.5)*2],['ColorGradeGlobalHue','ColorGradeGlobalSat',()=>1]].filter(x=>g(x[1])).map(([h,q,w])=>{const c=hue(g(h)),l=lum(...c);return[c.map(x=>(x-l)*p(q)*.22),w]});
+  const gr=2**(.35*temp+.08*tint),gg=2**(-.16*tint),gb=2**(-.35*temp+.08*tint),gn=lum(gr,gg,gb);
+  const f=(r,q,b)=>{
+    let c=[r*1,q*1,b*1].map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);const e=2**ev;c=[c[0]*gr/gn*e,c[1]*gg/gn*e,c[2]*gb/gn*e];
+    if(ev>0){const w=Math.min(1,ev*2);c=c.map(x=>x>.7?x+(.7+.3*(1-Math.exp((.7-x)/.3))-x)*w:x)}
+    c=c.map(x=>{x=cl(x);return x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055});
+    let L=lum(...c),M=L+con*1.4*(L-.5)*L*(1-L)+hi*.2*ss(.4,.8,L)*(1-.6*ss(.9,1,L))+sh*.2*(1-ss(.2,.6,L))*ss(0,.12,L)+wh*.12*ss(.55,1,L)+bl*.12*(1-ss(0,.35,L));M=cl(M);
+    if(M!==L){const k=L>.001?M/L:1;c=c.map(x=>cl(.5*x*k+.5*(x+M-L)))}
+    if(C)c=c.map(C);if(CR)c[0]=CR(c[0]);if(CG)c[1]=CG(c[1]);if(CB)c[2]=CB(c[2]);
+    const mx=Math.max(...c),mn=Math.min(...c),dl=mx-mn;L=lum(...c);
+    if(hsl&&dl>.004){
+      let h=60*(mx===c[0]?((c[1]-c[2])/dl+6)%6:mx===c[1]?(c[2]-c[0])/dl+2:(c[0]-c[1])/dl+4),i=0;while(h>H[i+1])i++;const u=(h-H[i])/(H[i+1]-H[i]),z=a=>a[i]*(1-u)+a[i+1]*u,S=ss(0,.25,dl/Math.max(mx,.001));
+      const h2=(h+z(aH)*28*S+360)%360,k=Math.max(0,1+z(aS)*S),y=z(aL)*.25*S*(gray?1.4:1),q=hue(h2).map(x=>mn+dl*x),l=lum(...q);c=q.map(x=>cl(l+(x-l)*k+y+(L-l)*.6));L=lum(...c);
+    }
+    if(gray)c=[L,L,L];else if(vib||sat){const s0=mx?dl/mx:0,k=Math.max(0,(1+sat)*(1+vib*(1-s0)*.7));c=c.map(x=>cl(L+(x-L)*k))}
+    for(const[t,w]of tones){const k=w(L);c=c.map((x,i)=>cl(x+t[i]*k))}
+    return c;
+  };
+  const n=33,d=new Float32Array(n*n*n*3);let i=0;for(let b=0;b<n;b++)for(let q=0;q<n;q++)for(let r=0;r<n;r++){const c=f(r/32,q/32,b/32);d[i++]=c[0];d[i++]=c[1];d[i++]=c[2]}
+  const miss=[['Clarity2012','Clarity'],['Texture','Texture'],['Dehaze','Dehaze'],['GrainAmount','เม็ดเกรน'],['PostCropVignetteAmount','ขอบมืด'],['LuminanceSmoothing','ลดนอยส์']].filter(x=>g(x[0])).map(x=>x[1]);
+  if(/<crs:(MaskGroupBasedCorrections|GradientBasedCorrections|CircularGradientBasedCorrections)>/.test(t))miss.push('มาสก์');if(['RedHue','RedSaturation','GreenHue','GreenSaturation','BlueHue','BlueSaturation'].some(k=>g(k)))miss.push('Calibration');
+  if(/<crs:Look>/.test(t)&&!/crs:Name="Adobe (Color|Standard|Monochrome)"/.test(t))miss.push('โปรไฟล์สี');
+  return{n,d,note:'สีใกล้เคียง Lightroom ไม่เหมือนเป๊ะ'+(miss.length?' · ส่วนที่ทำตามไม่ได้: '+miss.join(', '):'')};
+}
+/* ออโต้: ขอบมืดสว่าง แสงกลาง และสมดุลสีขาว จำกัดไม่ให้ดึงแรง */
+function autoTab(bm){
+  const k=Math.min(1,320/Math.max(bm.width,bm.height)),c=new OffscreenCanvas(Math.max(1,bm.width*k|0),Math.max(1,bm.height*k|0)),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,c.width,c.height);
+  const a=x.getImageData(0,0,c.width,c.height).data,h=new Float64Array(256),W=c.width,Hh=c.height;let tot=0,nr=0,ng=0,nb=0,nn=0;
+  for(let i=0,j=0;i<a.length;i+=4,j++){const r=a[i],g=a[i+1],b=a[i+2],l=lum(r,g,b),dx=(j%W)/W-.5,dy=(j/W|0)/Hh-.5,w=1.6-1.8*(dx*dx+dy*dy)*2;   // กลางภาพสำคัญกว่าขอบ
+    h[l|0]+=Math.max(.2,w);tot+=Math.max(.2,w);const m=Math.max(r,g,b);if(l>60&&l<240&&m-Math.min(r,g,b)<m*.22){nr+=r;ng+=g;nb+=b;nn++}}
+  const q=p=>{let s=0;for(let i=0;i<256;i++){s+=h[i];if(s>=tot*p)return i/255}return 1},lo=Math.min(.09,q(.004)*.85),up=Math.max(.72,q(.995)),med=cl((q(.5)-lo)/(up-lo));
+  const g=Math.min(1.12,Math.max(.68,1+(Math.log(.47)/Math.log(Math.min(.97,Math.max(.03,med)))-1)*.65)),wb=[1,1,1];
+  if(nn>a.length/4*.04){const m=(nr+ng+nb)/3;[nr,ng,nb].forEach((v,i)=>wb[i]=Math.min(1.09,Math.max(.92,1+(m/v-1)*.6)))}
+  return wb.map(w=>Float32Array.from({length:256},(_,i)=>cl((i/255*w-lo)/(up-lo))**g));
+}
+/* a = พิกเซล RGBA · A = ตารางออโต้ · P = พรีเซต · k = ความเข้มพรีเซต 0-1 */
+function applyColor(a,A,P,k){
+  const n=P?.n,d=P?.d,m=n-1;
+  for(let i=0;i<a.length;i+=4){
+    let r=A?A[0][a[i]]:a[i]/255,g=A?A[1][a[i+1]]:a[i+1]/255,b=A?A[2][a[i+2]]:a[i+2]/255;
+    if(P){
+      const R=r*m,G=g*m,B=b*m,ri=R>=m?m-1:R|0,gi=G>=m?m-1:G|0,bi=B>=m?m-1:B|0,fr=R-ri,fg=G-gi,fb=B-bi,o=(ri+(gi+bi*n)*n)*3,X=3,Y=n*3,Z=n*n*3;
+      const w0=(1-fg)*(1-fb),w1=fg*(1-fb),w2=(1-fg)*fb,w3=fg*fb,mix=c=>{const p=o+c;return w0*(d[p]*(1-fr)+d[p+X]*fr)+w1*(d[p+Y]*(1-fr)+d[p+Y+X]*fr)+w2*(d[p+Z]*(1-fr)+d[p+Z+X]*fr)+w3*(d[p+Z+Y]*(1-fr)+d[p+Z+Y+X]*fr)};
+      const u=mix(0),v=mix(1),t=mix(2);r+=(u-r)*k;g+=(v-g)*k;b+=(t-b)*k;
+    }
+    a[i]=r*255+.5;a[i+1]=g*255+.5;a[i+2]=b*255+.5;
+  }
+}
+/* พรีเซตที่จำไว้ในเบราว์เซอร์ ใช้ตัวเดียวกันทุกเมนู */
+async function readPreset(f){const t=await f.text(),l=/\.cube$/i.test(f.name)?parseCube(t):parseXmp(t);l.name=f.name.replace(/\.[^.]+$/,'');return l}
+function savePreset(l){try{const u=new Uint8Array(Uint16Array.from(l.d,x=>x*65535+.5).buffer);let z='';for(let i=0;i<u.length;i+=8192)z+=String.fromCharCode(...u.subarray(i,i+8192));localStorage.setItem('live_ps',JSON.stringify({n:l.n,name:l.name,note:l.note,d:btoa(z)}));return true}catch{return false}}
+function loadPreset(){try{const z=JSON.parse(localStorage.getItem('live_ps')||'null');if(!z)return null;const u=Uint8Array.from(atob(z.d),c=>c.charCodeAt(0));return{n:z.n,name:z.name,note:z.note,d:Float32Array.from(new Uint16Array(u.buffer),x=>x/65535)}}catch{return null}}

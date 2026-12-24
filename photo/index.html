@@ -26,6 +26,7 @@ input[type=range]{width:72px;accent-color:var(--pick)}
 #epanel{background:var(--panel);padding:14px 16px;overflow:auto;grid-row:1/3;grid-column:2;display:flex;flex-direction:column;gap:9px}
 #epanel h2{margin:0;font-size:18px}#epanel p{margin:0;font-size:13px;color:var(--dim)}
 #epanel label{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px;color:var(--text)}
+.ck{grid-template-columns:auto 1fr!important;align-items:start;gap:0 10px!important;color:var(--dim)!important;font-size:13px!important}.ck b{color:var(--text);font-size:16px}#epanel .ck input{width:22px;height:22px;grid-column:1;margin:2px 0;accent-color:var(--pick)}#epanel details{border-top:1px solid var(--line);padding-top:8px}#epanel summary{cursor:pointer;font-size:14px;color:var(--dim)}#epanel details button{width:100%;margin-top:6px}#esl{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 #epanel input{width:100%;grid-column:1/3;margin:2px 0}
 #estrip{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--panel);min-width:0}
 #estrip button{flex:none;height:76px;padding:0;border:3px solid transparent;background:#111;overflow:hidden;position:relative}
@@ -78,13 +79,13 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" disabled>แต่งรูป (เสริม)</button><b>1009 Studio คัดรูป · รุ่น 8</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" class="main" style="font-size:15px;padding:5px 14px" disabled>แต่งรูปที่เลือก</button><b>1009 Studio คัดรูป · รุ่น 9</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 8</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 9</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
@@ -104,12 +105,17 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 <div id="ed" role="dialog" aria-label="แต่งรูป">
   <div class="pic"><canvas id="ecv"></canvas></div>
   <div id="epanel">
-    <h2>แต่งรูปเบื้องต้น</h2><p id="ename"></p>
-    <div id="esl"></div>
+    <h2>แต่งรูปที่เลือก</h2><p id="ename"></p>
+    <label class="ck"><input type="checkbox" id="xa"> <span><b>1. ปรับแสงออโต้</b><br>ดูแสงและสีขาวทีละรูป</span></label>
+    <label class="ck"><input type="checkbox" id="xp"> <span><b>2. ใส่พรีเซตทับ</b><br><span id="xn"></span></span></label>
+    <label id="xvl">ความเข้มพรีเซต <output id="xo"></output><input type="range" id="xv" min="0" max="100" step="5" value="100"></label>
+    <button id="xb">เลือกไฟล์พรีเซต</button><input type="file" id="xf" accept=".xmp,.cube" hidden>
+    <p>ใช้กับทุกรูปที่เลือก</p>
     <button id="ebefore">กดค้างไว้ ดูรูปก่อนแต่ง</button>
-    <button id="ereset">ล้างค่ารูปนี้</button>
+    <details><summary>ปรับละเอียดเองทีละรูป</summary><div id="esl"></div>    <button id="ereset">ล้างค่ารูปนี้</button>
     <button id="egroup">ใช้ค่านี้กับทั้งกลุ่ม</button>
     <button id="eall">ใช้ค่านี้กับทุกรูปที่เลือก</button>
+</details>
     <button id="esave" class="main">บันทึกรูปที่แต่ง</button>
     <p>บันทึกเป็นไฟล์ JPG ใหม่ในโฟลเดอร์ "แต่งแล้ว" รูปเดิมไม่ถูกแก้</p>
     <p id="emsg" role="status"></p>
@@ -117,6 +123,7 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
   </div>
   <div id="estrip"></div>
 </div>
+<script src="../color/color.js?v=22"></script>
 <script>
 const $=id=>document.getElementById(id);
 const MP_VER='0.10.14';
@@ -462,7 +469,7 @@ function luts(a){
 function apply(d,a){const [R,G,B]=luts(a);for(let i=0;i<d.length;i+=4){d[i]=R[d[i]];d[i+1]=G[d[i+1]];d[i+2]=B[d[i+2]]}}
 function draw(before){
   if(!ed?.src)return;const c=$('ecv'),s=ed.src,o=new ImageData(new Uint8ClampedArray(s.data),s.width,s.height),a=ed.list[ed.i].adj;
-  if(a&&!before)apply(o.data,a);
+  if(!before){if(fxOn())applyColor(o.data,$('xa').checked?ed.at:null,$('xp').checked?lut:null,+$('xv').value/100);if(a)apply(o.data,a)}
   if(c.width!==s.width||c.height!==s.height){c.width=s.width;c.height=s.height}
   c.getContext('2d').putImageData(o,0,0);
 }
@@ -471,7 +478,7 @@ function edUI(){
   for(const [k] of SL){const v=p.adj?.[k]||0;$('e_'+k).value=v;$('o_'+k).textContent=v>0?'+'+v:v}
   $('ename').textContent=`${p.name} (${ed.i+1}/${ed.list.length})`;
   [...$('estrip').children].forEach((b,j)=>{b.className=(j===ed.i?'now ':'')+(ed.list[j].adj?'done':'')});
-  const n=ed.list.filter(p=>p.adj).length,m=ed.list.filter(q=>q.grp===p.grp).length;
+  const n=fxOn()?ed.list.length:ed.list.filter(p=>p.adj).length,m=ed.list.filter(q=>q.grp===p.grp).length;
   $('esave').textContent=`บันทึกรูปที่แต่ง ${n} รูป`;$('esave').disabled=edBusy||!n;
   $('egroup').disabled=m<2;$('eall').disabled=ed.list.length<2;
 }
@@ -480,7 +487,7 @@ async function edShow(i){
   const my=ed;my.i=i;my.src=null;edUI();$('estrip').children[i].scrollIntoView({block:'nearest',inline:'center'});
   try{
     const bm=await createImageBitmap(await my.list[i].h.getFile(),{resizeWidth:1600,resizeQuality:'medium'});
-    if(ed===my&&my.i===i){const [,x]=canvas(bm.width,bm.height);x.drawImage(bm,0,0);my.src=x.getImageData(0,0,bm.width,bm.height);draw()}
+    if(ed===my&&my.i===i){const [,x]=canvas(bm.width,bm.height);x.drawImage(bm,0,0);my.at=autoTab(bm);my.src=x.getImageData(0,0,bm.width,bm.height);draw()}
     bm.close();
   }catch(e){$('emsg').textContent='เปิดรูปนี้ไม่ได้: '+e.message}
 }
@@ -520,27 +527,32 @@ function exifSeg(buf){
   }catch{}
   return null;
 }
-async function render1(p){
-  const file=await p.h.getFile(),bm=await createImageBitmap(file),[c,x]=canvas(bm.width,bm.height);
-  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);bm.close();
-  for(let y=0;y<c.height;y+=512){const h=Math.min(512,c.height-y),d=x.getImageData(0,y,c.width,h);apply(d.data,p.adj);x.putImageData(d,0,y)}
-  const out=await c.convertToBlob({type:'image/jpeg',quality:.95}),seg=exifSeg(await file.slice(0,262144).arrayBuffer());
-  return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
-}
+/* ออโต้กับพรีเซต ใช้กับทุกรูปที่เลือก จำค่าไว้ใช้ครั้งหน้า */
+let lut=loadPreset();
+const fxOn=()=>$('xa').checked||!!(lut&&$('xp').checked);
+function fxUi(){$('xp').disabled=!lut;$('xn').textContent=lut?lut.name+(lut.note?' · '+lut.note:''):'ยังไม่มีพรีเซต ใส่ไฟล์ .xmp หรือ .cube';$('xvl').hidden=!lut;$('xvl').style.display=lut?'':'none';$('xo').textContent=$('xv').value+'%';$('xb').textContent=lut?'เปลี่ยนพรีเซต':'เลือกไฟล์พรีเซต'}
+function fxSet(){fxUi();try{localStorage.setItem('photo_fx',JSON.stringify({a:$('xa').checked,p:$('xp').checked,v:$('xv').value}))}catch{}if(ed){edUI();cancelAnimationFrame(fxSet.r);fxSet.r=requestAnimationFrame(()=>draw())}}
+try{const z=JSON.parse(localStorage.getItem('photo_fx')||'{"a":true}');$('xa').checked=!!z.a;$('xp').checked=!!(lut&&z.p);if(z.v)$('xv').value=z.v}catch{}fxUi();
+$('xa').onchange=$('xp').onchange=$('xv').oninput=fxSet;$('xb').onclick=()=>$('xf').click();
+$('xf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{lut=await readPreset(f)}catch(x){alert('ใช้ไฟล์นี้ไม่ได้: '+x.message);return}savePreset(lut);$('xp').checked=true;$('xv').value=100;fxSet()};
 async function edSave(){
-  const list=ed.list.filter(p=>p.adj),name=stamp(OUT2),used=new Map(),bad=[];let ok=0;edBusy=true;
+  const on=fxOn(),list=on?ed.list.slice():ed.list.filter(p=>p.adj),name=stamp(OUT2),used=new Map(),bad=[];let ok=0;edBusy=true;
   $('epanel').inert=$('estrip').inert=true;
   try{
     const out=await root.getDirectoryHandle(name,{create:true});
-    for(const p of list){
-      $('esave').textContent=`กำลังบันทึก ${ok+bad.length+1}/${list.length}`;
-      const s=stem(p.name),n=(used.get(s)||0)+1;used.set(s,n);
-      try{
-        const b=await render1(p),w=await(await out.getFileHandle(p.name.replace(/\.[^.]+$/,'')+(n>1?`_ซ้ำ${n}`:'')+'.jpg',{create:true})).createWritable();
-        await w.write(b);await w.close();ok++;
-      }catch(e){console.error(e);bad.push(p.name)}
-      await tick();
-    }
+    const k=$('xp').checked&&lut?+$('xv').value/100:0,auto=$('xa').checked;let next=0;busy=true;awake(true);
+    const names=list.map(p=>{const s=stem(p.name),n=(used.get(s)||0)+1;used.set(s,n);return p.name.replace(/\.[^.]+$/,'')+(n>1?`_ซ้ำ${n}`:'')+'.jpg'});
+    await Promise.all(Array.from({length:Math.min(list.length,Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)))},async()=>{
+      const w=new Worker('../color/work.js?v=22');w.postMessage({lut:k?lut:null});
+      while(next<list.length){
+        const i=next++,p=list[i];$('esave').textContent=`กำลังบันทึก ${ok+bad.length+1}/${list.length}`;
+        try{
+          const file=await p.h.getFile(),q=await new Promise((y,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):y(e.data.blob);w.onerror=()=>no(Error('แต่งไม่ได้'));w.postMessage({id:i,file,auto,k,t:p.adj?luts(p.adj):null})});
+          const seg=exifSeg(await file.slice(0,262144).arrayBuffer()),b=seg?new Blob([q.slice(0,2),seg,q.slice(2)],{type:'image/jpeg'}):q,z=await(await out.getFileHandle(names[i],{create:true})).createWritable();
+          await z.write(b);await z.close();ok++;
+        }catch(e){console.error(e);bad.push(p.name)}
+      }w.terminate();
+    }));busy=false;awake(false);
     if(ok)studio?.done('photo',root,name,ok);
     $('emsg').textContent=`บันทึกแล้ว ${ok} รูป ในโฟลเดอร์ "${name}"`+(bad.length?` ไม่สำเร็จ ${bad.length} รูป: ${bad.slice(0,10).join(', ')}`:'');
   }catch(e){$('emsg').textContent='สร้างโฟลเดอร์ไม่ได้: '+e.message}
