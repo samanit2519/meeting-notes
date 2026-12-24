@@ -37,7 +37,7 @@ dialog p{white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}#qr{backgro
 
 <dialog id="dlg"><h2 id="dt"></h2><div id="qr" hidden></div><p id="dm"></p><div id="dx"></div><div class="row" id="db"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="api.js?v=5"></script>
+<script src="api.js?v=6"></script>
 <script>
 $('ver').textContent='1009 Studio · รุ่น '+VERSION;
 const gid=s=>(String(s||'').match(/\/s\/([\w-]{20,})/)||String(s||'').match(/^([\w-]{20,})$/)||[])[1]||'';
@@ -75,7 +75,7 @@ $('fnew').onsubmit=e=>{e.preventDefault();run($('nb'),'กำลังอ่า�
 
 const url=j=>new URL(`./?${G===SHOP?'':`g=${G}&`}j=${j.id}`,location.href).href;
 function share(j,msg){const msgText=`เลือกรูป ${j.name} ได้ที่ลิงก์นี้ เลือกได้ ${j.limit} รูป\n${url(j)}\nแตะรูปเพื่อเลือก เลือกครบแล้วกด "เลือกเสร็จแล้ว"`;
-  return box(j.name,msg||'ให้ลูกค้าสแกน หรือส่งลิงก์ทางไลน์',[['คัดลอกข้อความพร้อมลิงก์',b=>copy(msgText,b),'y'],['คัดลอกลิงก์',b=>copy(url(j),b)],['ปิด',0]],{qr:url(j)})}
+  return box(j.name,msg||'ให้ลูกค้าสแกน หรือส่งลิงก์ทางไลน์',[['คัดลอกข้อความพร้อมลิงก์',b=>copy(msgText,b),'y'],['เปิดหน้าลูกค้า',()=>open(url(j),'_blank','noopener')],['คัดลอกลิงก์',b=>copy(url(j),b)],['ปิด',0]],{qr:url(j)})}
 
 const ST={open:'ลูกค้ากำลังเลือก',locked:'ลูกค้ายืนยันแล้ว',moved:'ย้ายรูปแล้ว'};
 function list(){
@@ -83,7 +83,7 @@ function list(){
     const b=(t,f,c)=>el('button',{textContent:t,className:c||'',onclick:e=>f(j,e.target)}),row=el('div',{className:'row'});
     if(j.state==='locked')row.append(b('ดูรูปและยืนยันย้าย',review,'y'),b('เปิดให้เลือกใหม่',reopen));
     if(j.state==='moved')row.append(el('a',{className:'b y',href:j.pickUrl,target:'_blank',rel:'noopener',textContent:'เปิดห้องภาพที่ลูกค้าเลือก'}),b('ดูรูปที่เลือก',review),b('เปิดให้เลือกใหม่',reopen),b('ย้ายกลับ',back));
-    row.append(b('ลิงก์และ QR',j=>share(j),j.state==='open'?'y':''));if(j.state==='open'&&j.count)row.append(b('ดูรูปที่เลือก',review));
+    row.append(el('a',{className:'b'+(j.state==='open'?' y':''),href:url(j),target:'_blank',rel:'noopener',textContent:'เปิดหน้าลูกค้า'}),b('ลิงก์และ QR',j=>share(j),j.state==='open'?'y':''));if(j.state==='open'&&j.count)row.append(b('ดูรูปที่เลือก',review));
     row.append(b('ตั้งค่า',conf),b('ลบงาน',del,'r'));
     const s=el('div',{className:'bar'},el('i'));s.firstChild.style.width=Math.min(100,j.count/j.limit*100)+'%';
     return el('div',{className:'c'},el('div',{className:'top'},el('h2',{textContent:j.name}),el('span',{className:'st '+(j.expired&&j.state==='open'?'exp':j.state),textContent:j.expired&&j.state==='open'?'ลิงก์หมดอายุ':ST[j.state]})),
