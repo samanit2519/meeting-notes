@@ -53,9 +53,9 @@ dialog h2{margin:0 0 8px;font-size:21px;line-height:1.35}dialog p{margin:0 0 18p
 <div id="view" hidden><div id="vtop"><span id="vn"></span><button id="vx">ปิด</button></div><div id="stage"><span id="vload">กำลังโหลด</span><canvas id="cv"></canvas></div>
   <div id="vbot"><button id="vp" aria-label="รูปก่อนหน้า">ก่อน</button><button id="vpick"></button><button id="vnx" aria-label="รูปถัดไป">ถัดไป</button></div></div>
 <dialog id="dlg"><h2 id="dt"></h2><p id="dm"></p><div id="db"></div></dialog>
-<script src="api.js?v=1"></script>
+<script src="api.js?v=2"></script>
 <script>
-G=(Q.get('g')||'').replace(/[^\w-]/g,'');
+G=(Q.get('g')||'').replace(/[^\w-]/g,'')||SHOP;
 const J=(Q.get('j')||'').replace(/[^A-Za-z0-9]/g,''),KEY='pick_'+J;
 let files=[],sel=new Set,ops=new Map,limit=0,open=true,wm=true,tab='all',saving=null,timer,vi=0,vlist=[],bad=false;
 const th=new Thumbs(ids=>call('clientThumbs',J,ids,400)),bigs=new Map;

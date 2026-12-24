@@ -1,8 +1,9 @@
 /* ส่วนที่ทั้งสองหน้าใช้ร่วมกัน: คุยกับโปรแกรมใน Google และดึงภาพย่อ */
-const VERSION='1',$=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+const VERSION='2',$=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let G='';
+const SHOP='AKfycbwbq7YG8CU8g7AIq1u7kSQIsTd4xg_9NvNgvE0rRESB2cZsdaz_fa2FYRsghdn6QAVR';   // โปรแกรมของร้านใน Google (ลิงก์ /exec) ใช้ได้ทุกเครื่อง
+let G=SHOP;
 class NetError extends Error{}
 async function call(f,...a){
   const again=!['createJob','setupPin','login'].includes(f);   // คำสั่งอื่นส่งซ้ำได้ ไม่เกิดผลซ้ำ

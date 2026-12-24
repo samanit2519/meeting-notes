@@ -37,12 +37,12 @@ dialog p{white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}#qr{backgro
 
 <dialog id="dlg"><h2 id="dt"></h2><div id="qr" hidden></div><p id="dm"></p><div id="dx"></div><div class="row" id="db"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="api.js?v=1"></script>
+<script src="api.js?v=2"></script>
 <script>
 $('ver').textContent='1009 Studio · รุ่น '+VERSION;
 const gid=s=>(String(s||'').match(/\/s\/([\w-]{20,})/)||String(s||'').match(/^([\w-]{20,})$/)||[])[1]||'';
 let T='',jobs=[],pinNew=false,busy=false;
-G=gid(Q.get('g'))||gid(store.get('pick_g'));if(G)store.set('pick_g',G);
+G=gid(Q.get('g'))||gid(store.get('pick_link'))||SHOP;store.del('pick_g');
 try{T=sessionStorage.getItem('pick_t')||''}catch{}
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 
@@ -61,8 +61,8 @@ async function boot(){
   try{pinNew=!(await call('adminStatus')).hasPin}catch(e){$('fset').hidden=false;$('gurl').value=`https://script.google.com/macros/s/${G}/exec`;$('gerr').textContent=e.message+'\nตรวจว่าตอนทำให้ใช้งานได้ ตั้ง "ผู้มีสิทธิ์เข้าถึง" เป็น "ทุกคน"';return}
   $('lt').textContent=pinNew?'ตั้งรหัสช่างภาพ':'เข้าสู่ระบบ';$('ll').textContent=pinNew?'ตั้งรหัสอย่างน้อย 6 ตัว อย่าใช้ชื่อร้านหรือเบอร์โทร':'รหัสช่างภาพ';$('lb').textContent=pinNew?'ตั้งรหัสและเริ่มใช้':'เข้าสู่ระบบ';$('l2').hidden=!pinNew;$('flog').hidden=false;$('pin').focus();
 }
-$('chg').onclick=()=>{store.del('pick_g');$('gurl').value='';$('gerr').textContent='';$('flog').hidden=true;$('fset').hidden=false};
-$('fset').onsubmit=e=>{e.preventDefault();const g=gid($('gurl').value.trim());if(!g){$('gerr').textContent='ลิงก์ไม่ถูกต้อง ต้องเป็นลิงก์ที่ลงท้ายด้วย /exec';return}G=g;store.set('pick_g',g);$('gerr').textContent='';boot()};
+$('chg').onclick=()=>{store.del('pick_link');$('gurl').value='';$('gerr').textContent='';$('flog').hidden=true;$('fset').hidden=false};
+$('fset').onsubmit=e=>{e.preventDefault();const g=gid($('gurl').value.trim());if(!g){$('gerr').textContent='ลิงก์ไม่ถูกต้อง ต้องเป็นลิงก์ที่ลงท้ายด้วย /exec';return}G=g;g===SHOP?store.del('pick_link'):store.set('pick_link',g);$('gerr').textContent='';boot()};
 $('flog').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';const p=$('pin').value;if(pinNew&&p!==$('pin2').value){$('lerr').textContent='รหัสสองช่องไม่ตรงกัน';return}$('lb').disabled=true;
   try{const r=await call(pinNew?'setupPin':'login',p);T=r.token;try{sessionStorage.setItem('pick_t',T)}catch{}jobs=r.jobs;$('pin').value=$('pin2').value='';home()}catch(x){$('lerr').textContent=x.message}$('lb').disabled=false};
 function home(){$('flog').hidden=$('fset').hidden=true;$('main').hidden=$('ref').hidden=false;list()}
@@ -73,7 +73,7 @@ $('fnew').onsubmit=e=>{e.preventDefault();run($('nb'),'กำลังอ่า�
   const r=await A('createJob',{name:$('nn').value,link:$('nl').value,limit:$('nm').value,days:$('nd').value,watermark:$('nw').checked});
   jobs=r.jobs;list();$('nn').value=$('nl').value='';await share(jobs.find(j=>j.id===r.id),`พบรูป ${r.found} รูป`+(r.warn?'\n'+r.warn:''))})};
 
-const url=j=>new URL(`./?g=${G}&j=${j.id}`,location.href).href;
+const url=j=>new URL(`./?${G===SHOP?'':`g=${G}&`}j=${j.id}`,location.href).href;
 function share(j,msg){const msgText=`เลือกรูป ${j.name} ได้ที่ลิงก์นี้ เลือกได้ ${j.limit} รูป\n${url(j)}\nแตะรูปเพื่อเลือก เลือกครบแล้วกด "เลือกเสร็จแล้ว"`;
   return box(j.name,msg||'ให้ลูกค้าสแกน หรือส่งลิงก์ทางไลน์',[['คัดลอกข้อความพร้อมลิงก์',b=>copy(msgText,b),'y'],['คัดลอกลิงก์',b=>copy(url(j),b)],['ปิด',0]],{qr:url(j)})}
 
