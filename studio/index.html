@@ -13,15 +13,17 @@ nav .on{background:#f2b632;color:#1d1f21;font-weight:700}
 #next{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:#1f3d2a}#next[hidden]{display:none}#next span{flex:1;min-width:200px}
 #next .y{background:#f2b632;color:#1d1f21;font-weight:700}
 main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}iframe.on{visibility:visible}
+#gate{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}#gate[hidden],header[hidden],main[hidden]{display:none}#gate img{height:120px}#gate h1{font-size:22px;margin:0}#gate form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#gate input{font:inherit;color:inherit;background:#141516;border:1px solid #4a4e52;border-radius:6px;padding:10px 12px;width:230px}#gate button{background:#f2b632;color:#1d1f21;font-weight:700}#gate p{margin:0;min-height:22px;color:#ff9c9c}
 </style></head><body>
-<header><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 17</small></div>
+<div id="gate"><img src="../logo/logo.webp" alt="พันเก้า สตูดิโอ"><h1>1009 Studio</h1><form><input id="pw" type="password" aria-label="รหัสเข้าโปรแกรม" placeholder="รหัสเข้าโปรแกรม" autocomplete="current-password" required autofocus><button id="pb">เข้าใช้งาน</button></form><p id="pe" role="alert"></p></div>
+<header hidden><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 18</small></div>
 <nav><button data-t="copy">1. ก๊อปการ์ด</button><button data-t="photo">2. คัดรูป</button><button data-t="logo">3. ครอป ย่อรูป โลโก้</button><button data-t="pick">4. ลูกค้าเลือกรูป</button><button data-t="self">5. คัดรูปส่งลูกค้า</button><a class="ext" target="_blank" rel="noopener" href="https://script.google.com/macros/s/AKfycbxhRjSs7Y-CDMri0pW_nmZY28Z30qck6wZXBXyUFb81u7GQ8FZD0PILF44Lg3XsM3ZJeQ/exec">6. บูธ ↗</a></nav></header>
 <div id="next" hidden><span id="ntext" role="status"></span><button class="y" id="nyes">ครอป ย่อรูป ใส่โลโก้ชุดนี้</button><button id="nno">ปิด</button></div>
-<main></main>
+<main hidden></main>
 <script>
 const NAME={copy:'ก๊อปการ์ด',photo:'คัดรูป',logo:'ครอป ย่อรูป โลโก้',pick:'ลูกค้าเลือกรูป',self:'คัดรูปส่งลูกค้า'},F={},$=id=>document.getElementById(id);
 /* แต่ละเมนูอยู่ในกรอบของตัวเอง สลับไปมาได้โดยงานที่กำลังทำไม่หยุด */
-function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock; clipboard-write';f.onload=()=>ok(f);f.src=`../${t==='self'?'pick/admin.html?m=self&':t==='pick'?'pick/admin.html?':t+'/?'}v=17`;document.querySelector('main').append(f)})}
+function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock; clipboard-write';f.onload=()=>ok(f);f.src=`../${t==='self'?'pick/admin.html?m=self&':t==='pick'?'pick/admin.html?':t+'/?'}v=18`;document.querySelector('main').append(f)})}
 async function open(t){
   try{localStorage.setItem('menu',t)}catch{}
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));open.now=t;
@@ -34,5 +36,13 @@ window.studio={
 };
 $('nno').onclick=()=>$('next').hidden=true;
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>open(b.dataset.t));
-let last='photo';try{last=localStorage.getItem('menu')||last}catch{}open(NAME[last]?last:'photo');
+let last='photo';try{last=localStorage.getItem('menu')||last}catch{}
+/* รหัสหน้ารวม เก็บเป็นค่าที่แปลงแล้ว ไม่ได้เก็บตัวรหัส · ข้อมูลลูกค้าในเมนู 4-6 มีรหัสของตัวเองอีกชั้นฝั่ง Google */
+const SALT='Y93NJG9fsmEb+Sz6t14ABw==',HASH='BVu+jOFFgIbHj8FhQ2/TfvcTTTwi1H/nrk+V+FcGMak=';
+function enter(){$('gate').hidden=true;document.querySelector('header').hidden=document.querySelector('main').hidden=false;open(NAME[last]?last:'photo')}
+$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();$('pe').textContent='';$('pb').disabled=true;
+  try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode($('pw').value),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:Uint8Array.from(atob(SALT),c=>c.charCodeAt(0))},k,256);
+    if(btoa(String.fromCharCode(...new Uint8Array(b)))===HASH){$('pw').value='';try{sessionStorage.setItem('studio_in',HASH)}catch{}enter()}else{$('pe').textContent='รหัสไม่ถูกต้อง';$('pw').select()}
+  }catch{$('pe').textContent='เปิดไม่ได้ ลองรีเฟรชหน้า'}$('pb').disabled=false};
+let inNow=false;try{inNow=sessionStorage.getItem('studio_in')===HASH}catch{}if(inNow)enter();
 </script></body></html>
