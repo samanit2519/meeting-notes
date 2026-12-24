@@ -1,5 +1,5 @@
 /* ส่วนที่ทั้งสองหน้าใช้ร่วมกัน: คุยกับโปรแกรมใน Google และดึงภาพย่อ */
-const VERSION='7',$=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+const VERSION='8',$=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const SHOP='AKfycbwbq7YG8CU8g7AIq1u7kSQIsTd4xg_9NvNgvE0rRESB2cZsdaz_fa2FYRsghdn6QAVR';   // โปรแกรมของร้านใน Google (ลิงก์ /exec) ใช้ได้ทุกเครื่อง

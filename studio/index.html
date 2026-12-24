@@ -14,14 +14,14 @@ nav .on{background:#f2b632;color:#1d1f21;font-weight:700}
 #next .y{background:#f2b632;color:#1d1f21;font-weight:700}
 main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}iframe.on{visibility:visible}
 </style></head><body>
-<header><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 15</small></div>
+<header><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 16</small></div>
 <nav><button data-t="copy">1. ก๊อปการ์ด</button><button data-t="photo">2. คัดรูป</button><button data-t="logo">3. ครอป ย่อรูป โลโก้</button><button data-t="pick">4. ลูกค้าเลือกรูป</button><button data-t="self">5. คัดรูปส่งลูกค้า</button></nav></header>
 <div id="next" hidden><span id="ntext" role="status"></span><button class="y" id="nyes">ครอป ย่อรูป ใส่โลโก้ชุดนี้</button><button id="nno">ปิด</button></div>
 <main></main>
 <script>
 const NAME={copy:'ก๊อปการ์ด',photo:'คัดรูป',logo:'ครอป ย่อรูป โลโก้',pick:'ลูกค้าเลือกรูป',self:'คัดรูปส่งลูกค้า'},F={},$=id=>document.getElementById(id);
 /* แต่ละเมนูอยู่ในกรอบของตัวเอง สลับไปมาได้โดยงานที่กำลังทำไม่หยุด */
-function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock; clipboard-write';f.onload=()=>ok(f);f.src=`../${t==='self'?'pick/admin.html?m=self&':t==='pick'?'pick/admin.html?':t+'/?'}v=15`;document.querySelector('main').append(f)})}
+function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock; clipboard-write';f.onload=()=>ok(f);f.src=`../${t==='self'?'pick/admin.html?m=self&':t==='pick'?'pick/admin.html?':t+'/?'}v=16`;document.querySelector('main').append(f)})}
 async function open(t){
   try{localStorage.setItem('menu',t)}catch{}
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));open.now=t;

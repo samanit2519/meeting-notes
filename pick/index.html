@@ -55,7 +55,7 @@ dialog h2{margin:0 0 8px;font-size:21px;line-height:1.35}dialog p{margin:0 0 18p
 <div id="view" hidden><div id="vtop"><span id="vn"></span><button id="vx">ปิด</button></div><div id="stage"><span id="vload">กำลังโหลด</span><canvas id="cv"></canvas></div>
   <div id="vbot"><button id="vp" aria-label="รูปก่อนหน้า">ก่อน</button><button id="vpick"></button><button id="vnx" aria-label="รูปถัดไป">ถัดไป</button></div></div>
 <dialog id="dlg"><h2 id="dt"></h2><p id="dm"></p><div id="db"></div></dialog>
-<script src="api.js?v=7"></script>
+<script src="api.js?v=8"></script>
 <script>
 G=(Q.get('g')||'').replace(/[^\w-]/g,'')||SHOP;
 const J=(Q.get('j')||'').replace(/[^A-Za-z0-9]/g,''),KEY='pick_'+J;
@@ -168,7 +168,7 @@ async function vdraw(){
 async function put(src,id){
   const im=new Image;im.src=src;await im.decode();if(vlist[vi]!==id)return;
   const c=$('cv'),x=c.getContext('2d'),k=Math.max(1,1200/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;x.drawImage(im,0,0,c.width,c.height);
-  if(wm){const z=Math.min(c.width,c.height)/16,m=c.width/2;x.save();x.textAlign='center';x.fillStyle='#ffffff8c';x.shadowColor='#0009';x.shadowBlur=z/5;   // ลายน้ำจาง ๆ ข้างล่าง
+  if(wm){const z=Math.min(c.width,c.height)/32,m=c.width-z*.8;x.save();x.textAlign='right';x.fillStyle='#ffffff46';x.shadowColor='#0004';x.shadowBlur=z/5;   // ลายน้ำจาง ๆ มุมขวาล่าง
     x.font=`700 ${z}px Sarabun,Thonburi,sans-serif`;x.fillText('1009 Studio',m,c.height-z*1.55);x.font=`${z*.68}px Sarabun,Thonburi,sans-serif`;x.fillText('โทร 095-410-0009',m,c.height-z*.6);x.restore()}
   c.hidden=false;
 }
