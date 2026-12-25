@@ -39,12 +39,13 @@ main{padding:16px}
 #intro{max-width:600px;margin:8vh auto}
 #intro h1{font-size:28px;margin:0 0 12px}
 #intro button{font-size:19px;padding:12px 24px;margin:14px 0}
-section{margin-bottom:14px;padding:10px 12px 12px;background:var(--panel);border-radius:8px;content-visibility:auto;contain-intrinsic-size:auto 240px}
+section{margin-bottom:14px;padding:10px 12px 12px;background:var(--panel);border-radius:8px;content-visibility:auto;contain-intrinsic-size:auto 400px}
 section h2 button{margin-left:12px;padding:4px 12px;font-size:14px}
 section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
-.ph{position:relative;height:180px;min-width:90px;background:#111;border:4px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;padding:0}
+.ph{position:relative;height:var(--h,340px);min-width:90px;background:#111;border:4px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;padding:0}
 .ph img{height:100%;display:block}
+.ring{position:absolute;transform:translate(-50%,-50%);aspect-ratio:.85;border:3px solid var(--red);border-radius:50%;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;pointer-events:none}
 .ph.sel{border-color:var(--pick)}
 .ph.sel::after{content:"✓";position:absolute;top:4px;left:4px;width:28px;height:28px;line-height:28px;text-align:center;background:var(--pick);color:#1d1f21;font-weight:700;border-radius:50%}
 .ph{scroll-margin:130px 0 60px}
@@ -72,6 +73,7 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 <header id="top" hidden>
   <div class="bar">
     <button id="reopen">เปิดโฟลเดอร์อื่น</button>
+    <label>ขนาดรูป: เล็ก <input id="sH" type="range" min="180" max="600" step="20" value="340"> ใหญ่</label>
     <label>จับกลุ่ม: หลวม <input id="sG" type="range" min="0" max="100" value="50"> เข้ม</label>
     <label>เตือนเบลอ: น้อย <input id="sB" type="range" min="0" max="100" value="50"> มาก</label>
     <label>เตือนหลับตา: น้อย <input id="sE" type="range" min="0" max="100" value="50"> มาก</label>
@@ -80,18 +82,18 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" class="main" style="font-size:15px;padding:5px 14px" disabled>แต่งรูปที่เลือก</button><b>1009 Studio คัดรูป · รุ่น 10</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" class="main" style="font-size:15px;padding:5px 14px" disabled>แต่งรูปที่เลือก</button><b>1009 Studio คัดรูป · รุ่น 11</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 10</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 11</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
   </div>
-  <p class="help" id="help" hidden>★ = รูปที่โปรแกรมคิดว่าดีที่สุดในกลุ่ม (กด "เลือก ★ ทั้งหมด" เพื่อเลือกทีเดียว) · คีย์บอร์ด: ลูกศร = เลื่อน, Space = เลือก, Enter = ขยายและซูมหน้าคน, Esc = ปิดรูปใหญ่</p>
+  <p class="help" id="help" hidden>วงแดง = คนที่หลับตา · ★ = รูปที่โปรแกรมคิดว่าดีที่สุดในกลุ่ม (กด "เลือก ★ ทั้งหมด" เพื่อเลือกทีเดียว) · คีย์บอร์ด: ลูกศร = เลื่อน, Space = เลือก, Enter = ขยายและซูมหน้าคน, Esc = ปิดรูปใหญ่</p>
   <div id="list"></div>
 </main>
 <div id="view" role="dialog" aria-label="ดูรูปใหญ่">
@@ -226,7 +228,7 @@ async function analyse(f){
   const W=bm.width,H=bm.height;
   const [,x]=canvas(W,H);x.drawImage(bm,0,0);
   const sharp=sharpness(x.getImageData(0,0,W,H).data,W,H);
-  const [tc,tx]=canvas(Math.max(1,Math.round(W*360/H)),360);tx.imageSmoothingQuality='high';tx.drawImage(bm,0,0,tc.width,360);
+  const [tc,tx]=canvas(Math.max(1,Math.round(W*720/H)),720);tx.imageSmoothingQuality='high';tx.drawImage(bm,0,0,tc.width,720);
   const [,sx]=canvas(16,16);sx.imageSmoothingQuality='high';sx.drawImage(tc,0,0,16,16);
   bm.close();
   const blob=await tc.convertToBlob({type:'image/jpeg',quality:.8});
@@ -359,8 +361,17 @@ function tags(p,box){
   box.textContent='';
   for(const [on,c,t] of [[isEye(p),'eye','หลับตา'],[isBlur(p),'blur','เบลอ']])if(on){const b=document.createElement('b');b.className=c;b.textContent=t;box.append(b)}
 }
+/* วงแดงรอบหน้าคนที่หลับตา ตามระดับเตือนที่ตั้งไว้ */
+function rings(p){
+  p.el.querySelectorAll('.ring').forEach(r=>r.remove());
+  for(const f of p.faces||[])if(shut(f.blink)){const r=document.createElement('i');r.className='ring';r.style.cssText=`left:${f.x*100}%;top:${f.y*100}%;height:${Math.max(9,f.s*135)}%`;p.el.insertBefore(r,p.el.querySelector('.zoom'))}
+}
+/* ขนาดรูปในหน้าคัด จำไว้ใช้ครั้งหน้า และคงรูปที่กำลังดูไว้ที่เดิม */
+try{const v=localStorage.getItem('photo_h');if(v)$('sH').value=v}catch{}
+const sizeUp=()=>document.documentElement.style.setProperty('--h',$('sH').value+'px');sizeUp();
+$('sH').oninput=()=>{const a=order.find(p=>p.el&&p.el.getBoundingClientRect().bottom>$('top').offsetHeight+20)?.el;sizeUp();a?.scrollIntoView({block:'start'});try{localStorage.setItem('photo_h',$('sH').value)}catch{}};
 function paint(p){
-  if(p.el){p.el.classList.toggle('sel',!!p.sel);p.el.classList.toggle('best',!!p.best);p.el.setAttribute('aria-checked',!!p.sel);tags(p,p.el.querySelector('.tags'))}
+  if(p.el){p.el.classList.toggle('sel',!!p.sel);p.el.classList.toggle('best',!!p.best);p.el.setAttribute('aria-checked',!!p.sel);tags(p,p.el.querySelector('.tags'));rings(p)}
   if(order[cur]===p){$('vcnt').innerHTML=nth(cur,order.length);$('vname').textContent=`${p.best?'★ ':''}${p.name}`;tags(p,$('vtags'));$('vsel').textContent=p.sel?'✓ เลือกแล้ว':'เลือก'}
 }
 /* เลือกรูปติดดาวทุกกลุ่ม ข้ามกลุ่มที่เลือกเองไว้แล้ว กดซ้ำเพื่อยกเลิก */
@@ -387,13 +398,13 @@ async function show(i){
   $('view').classList.add('on');$('vimg').src=p.url;$('faces').hidden=!p.faces?.length;$('faces').textContent='';paint(p);
   try{const f=await p.h.getFile();if(cur!==i)return;if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(f);$('vimg').src=vurl;await faces(p,f,i)}catch(e){console.error(e)}
 }
-/* ภาพซูมหน้าคนจากไฟล์เต็ม เรียงจากหน้าใหญ่สุด */
+/* ภาพซูมหน้าคนจากไฟล์เต็ม คนหลับตาขึ้นก่อน แล้วเรียงจากหน้าใหญ่สุด */
 async function faces(p,file,i){
   if(!p.faces?.length)return;
   const bm=await createImageBitmap(file);
   if(cur===i){
     const box=$('faces'),t=document.createElement('p');box.textContent='';t.textContent=`ซูมหน้า ${p.faces.length} คน`;box.append(t);
-    for(const f of [...p.faces].sort((a,b)=>b.s-a.s).slice(0,12)){
+    for(const f of [...p.faces].sort((a,b)=>shut(b.blink)-shut(a.blink)||b.s-a.s).slice(0,12)){
       const d=Math.min(f.s*bm.height*1.35,bm.width,bm.height),c=document.createElement('canvas'),g=document.createElement('figure');
       c.width=c.height=Math.max(240,Math.min(640,Math.round(d)));
       const x=Math.max(0,Math.min(bm.width-d,f.x*bm.width-d/2)),y=Math.max(0,Math.min(bm.height-d,f.y*bm.height-d/2));
