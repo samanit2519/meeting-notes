@@ -16,14 +16,14 @@ main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;widt
 #gate{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}#gate[hidden],header[hidden],main[hidden]{display:none}#gate img{height:120px}#gate h1{font-size:22px;margin:0}#gate form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#gate input{font:inherit;color:inherit;background:#141516;border:1px solid #4a4e52;border-radius:6px;padding:10px 12px;width:230px}#gate button{background:#f2b632;color:#1d1f21;font-weight:700}#gate p{margin:0;min-height:22px;color:#ff9c9c}
 </style></head><body>
 <div id="gate"><img src="../logo/logo.webp" alt="พันเก้า สตูดิโอ"><h1>1009 Studio</h1><form><input id="pw" type="password" aria-label="รหัสเข้าโปรแกรม" placeholder="รหัสเข้าโปรแกรม" autocomplete="current-password" required autofocus><button id="pb">เข้าใช้งาน</button></form><p id="pe" role="alert"></p></div>
-<header hidden><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 30</small></div>
+<header hidden><img src="../logo/logo.webp" alt=""><div><b>1009 Studio</b><br><small>พันเก้า สตูดิโอ · รุ่น 31</small></div>
 <nav><button data-t="copy">1. ก๊อปการ์ด</button><button data-t="photo">2. คัดรูป</button><button data-t="logo">3. ครอป ย่อรูป โลโก้</button><button data-t="pick">4. ลูกค้าเลือกรูป</button><button data-t="self">5. คัดรูปส่งลูกค้า</button><a class="ext" target="_blank" rel="noopener" href="https://script.google.com/macros/s/AKfycbxhRjSs7Y-CDMri0pW_nmZY28Z30qck6wZXBXyUFb81u7GQ8FZD0PILF44Lg3XsM3ZJeQ/exec">6. บูธ ↗</a><button data-t="live">7. ส่งรูปหน้างาน</button><button data-t="edit">8. แต่งรูป</button></nav></header>
 <div id="next" hidden><span id="ntext" role="status"></span><button class="y" id="nyes">ครอป ย่อรูป ใส่โลโก้ชุดนี้</button><button class="y" id="nedit">แต่งรูปชุดนี้</button><button id="nno">ปิด</button></div>
 <main hidden></main>
 <script>
 const NAME={copy:'ก๊อปการ์ด',photo:'คัดรูป',logo:'ครอป ย่อรูป โลโก้',pick:'ลูกค้าเลือกรูป',self:'คัดรูปส่งลูกค้า',live:'ส่งรูปหน้างาน',edit:'แต่งรูป'},F={},$=id=>document.getElementById(id);
 /* แต่ละเมนูอยู่ในกรอบของตัวเอง สลับไปมาได้โดยงานที่กำลังทำไม่หยุด */
-function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock; clipboard-write';f.onload=()=>ok(f);f.src=`../${t==='self'?'pick/admin.html?m=self&':t==='pick'?'pick/admin.html?':t+'/?'}v=30`;document.querySelector('main').append(f)})}
+function frame(t){return F[t]??=new Promise(ok=>{const f=document.createElement('iframe');f.title=NAME[t];f.id='f-'+t;f.allow='screen-wake-lock; clipboard-write';f.onload=()=>ok(f);f.src=`../${t==='self'?'pick/admin.html?m=self&':t==='pick'?'pick/admin.html?':t+'/?'}v=31`;document.querySelector('main').append(f)})}
 async function open(t){
   try{localStorage.setItem('menu',t)}catch{}
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));open.now=t;
