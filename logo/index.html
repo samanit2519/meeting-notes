@@ -22,7 +22,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 </style></head><body>
 <div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div>
 <aside>
-  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 8</p>
+  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 9</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <div class="nav"><button id="prev" disabled>←</button><span id="nm"></span><button id="next" disabled>→</button></div>
   <fieldset><label class="c"><input type="checkbox" id="useCrop"> ครอปรูป</label>
@@ -30,6 +30,9 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
     <label>สัดส่วน<select id="ratio"><option value="free">อิสระ ไม่ล็อก</option><option value="16:9">16:9 จอทีวี วิดีโอ</option><option value="3:2">3:2 อัดรูป 4×6 นิ้ว</option><option value="1:1">1:1 สี่เหลี่ยมจัตุรัส</option><optgroup label="อื่นๆ"><option value="4:3">4:3</option><option value="5:4p">4:5 แนวตั้ง (โพสต์เฟซบุ๊ก ไอจี)</option><option value="7:5">5×7 นิ้ว</option><option value="5:4">8×10 นิ้ว</option></optgroup></select></label>
     <label style="margin-top:8px">เส้นช่วยจัดภาพ<select id="guide"><option value="thirds">ตาราง 9 ช่อง</option><option value="phi">Golden ratio แบบตาราง</option><option value="spiral">Golden ratio แบบก้นหอย</option><option value="diag">เส้นทแยงมุม</option><option value="none">ไม่แสดงเส้น</option></select></label>
     <button id="turn" style="margin-top:8px;font-size:14px;padding:6px 10px" hidden>หมุนก้นหอย</button>
+    <label for="ang" style="margin-top:10px;display:flex;justify-content:space-between">หมุนแก้ภาพเอียง<b id="angv">0.0°</b></label>
+    <input type="range" id="ang" min="-45" max="45" step="0.1" value="0">
+    <div class="btns"><button id="angl" aria-label="เอียงซ้าย 0.1 องศา">↺ ซ้ายนิด</button><button id="angr" aria-label="เอียงขวา 0.1 องศา">↻ ขวานิด</button><button id="ang0">ตั้งเป็น 0</button></div>
     <p class="dim" style="margin:8px 0">ลากในกรอบเพื่อเลื่อน ลากมุมเพื่อย่อขยาย แต่ละรูปจำกรอบของตัวเอง กด Enter เพื่อไปรูปถัดไป ยังไม่ตัดจริงจนกว่าจะกดเริ่มทำ</p>
     <div class="btns"><button id="nextcrop" class="main" style="width:100%;font-size:16px;padding:9px">เสร็จรูปนี้ ไปรูปถัดไป →</button><button id="flip">สลับตั้ง/นอน</button><button id="undo">คืนกรอบรูปนี้</button><button id="same">ใช้กรอบนี้กับทุกรูป</button></div></div>
   </fieldset>
@@ -104,25 +107,57 @@ function fit(c,R,W,H){               // จัดกรอบให้ได้�
   const area=c.w*W*c.h*H;let w=Math.sqrt(area*R),h=w/R;const k=Math.min(1,W/w,H/h);w=w*k/W;h=h*k/H;
   return{x:clamp(c.x+c.w/2-w/2,0,1-w),y:clamp(c.y+c.h/2-h/2,0,1-h),w,h};
 }
-function rectOf(f,W,H){
+/* ---------- หมุนแก้เอียง: รูปหมุนรอบจุดกลาง กรอบตั้งตรงเสมอ และต้องอยู่ในเนื้อรูปทั้งกรอบ ---------- */
+const angOf=f=>f?.ang||0;
+function need(f,q,W,H){              // กรอบกินพื้นที่เนื้อรูปกี่เท่าของที่มี ไม่เกิน 1 = ไม่มีมุมแหว่ง
+  const t=angOf(f)*Math.PI/180,C=Math.cos(t),N=Math.sin(t),x=(q.x+q.w/2-.5)*W,y=(q.y+q.h/2-.5)*H,w=q.w*W/2,h=q.h*H/2;
+  return Math.max((Math.abs(x*C+y*N)+w*C+h*Math.abs(N))/(W/2),(Math.abs(y*C-x*N)+w*Math.abs(N)+h*C)/(H/2));
+}
+function rectOf(f,W,H){              // หดกรอบเข้าหากลางรูปเท่าที่จำเป็น กรอบเดิมยังเก็บไว้ หมุนกลับแล้วได้ขนาดเดิม
+  const q=rect0(f,W,H);if(!angOf(f))return q;
+  const k=1/Math.max(1,need(f,q,W,H));return{...q,x:.5+(q.x-.5)*k,y:.5+(q.y-.5)*k,w:q.w*k,h:q.h*k};
+}
+function slide(f,q,o,W,H){           // เลื่อนกรอบแล้วชนขอบเอียง ให้ไถลไปตามขอบ
+  const t=angOf(f)*Math.PI/180,C=Math.cos(t),N=Math.sin(t),w=q.w*W/2,h=q.h*H/2,mx=Math.max(0,W/2-w*C-h*Math.abs(N)),my=Math.max(0,H/2-w*Math.abs(N)-h*C);
+  let x=(q.x+q.w/2-.5)*W,y=(q.y+q.h/2-.5)*H;
+  for(let i=0;i<12;i++){const a=clamp(x*C+y*N,-mx,mx),b=clamp(y*C-x*N,-my,my);x=clamp(a*C-b*N,w-W/2,W/2-w);y=clamp(a*N+b*C,h-H/2,H/2-h)}
+  return hold(f,{...q,x:x/W+.5-q.w/2,y:y/H+.5-q.h/2},o,W,H);
+}
+function hold(f,q,o,W,H){            // ถ้าล้นเนื้อรูป ให้หยุดตรงจุดที่ชนขอบพอดี
+  const mix=t=>Object.fromEntries(['x','y','w','h'].map(k=>[k,o[k]+(q[k]-o[k])*t]));
+  if(need(f,q,W,H)<=1+1e-6)return q;let a=0,b=1;for(let i=0;i<24;i++){const m=(a+b)/2;if(need(f,mix(m),W,H)<=1+1e-6)a=m;else b=m}return mix(a);
+}
+function paint(x,b,a){const W=b.width,H=b.height;if(!a){x.drawImage(b,0,0);return}x.save();x.translate(W/2,H/2);x.rotate(a*Math.PI/180);x.drawImage(b,-W/2,-H/2);x.restore()}
+function rect0(f,W,H){
   const R=ratioOf(f,W,H),own=f.crop||(f.flip==null?baseFor(f,W,H)?.crop:null);
   if(own)return own.k===keyOf(f,W,H)||!R?own:fit(own,R,W,H);
   if(!R)return{x:0,y:0,w:1,h:1};
   const w=Math.min(W,H*R),h=w/R;return{x:(1-w/W)/2,y:(1-h/H)/2,w:w/W,h:h/H};
 }
-function saveCrops(){try{localStorage.setItem('crop:'+root.name,JSON.stringify({base,f:Object.fromEntries(list.filter(f=>f.crop||f.flip!=null||f.solo).map(f=>[f.path,{crop:f.crop,flip:f.flip,solo:f.solo}]))}))}catch{}}
+function saveCrops(){try{localStorage.setItem('crop:'+root.name,JSON.stringify({base,f:Object.fromEntries(list.filter(f=>f.crop||f.flip!=null||f.solo||f.ang).map(f=>[f.path,{ang:f.ang,crop:f.crop,flip:f.flip,solo:f.solo}]))}))}catch{}}
 function draw(){
   if(!bm)return;const c=$('cv'),W=c.width=bm.width,H=c.height=bm.height,x=c.getContext('2d'),on=$('useCrop').checked;
-  x.drawImage(bm,0,0);c.classList.toggle('crop',on);if(!on){$('pic').style.cursor='';stampLogo(x,W,H);return}
+  x.fillStyle='#1d1f21';x.fillRect(0,0,W,H);paint(x,bm,on?angOf(list[cur]):0);c.classList.toggle('crop',on);if(!on){$('pic').style.cursor='';stampLogo(x,W,H);return}
   const q=rectOf(list[cur],W,H),X=q.x*W,Y=q.y*H,w=q.w*W,h=q.h*H,u=W/(c.getBoundingClientRect().width||W);
   x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.translate(X,Y);stampLogo(x,w,h);x.restore();
   x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,W,Y);x.fillRect(0,Y+h,W,H-Y-h);x.fillRect(0,Y,X,h);x.fillRect(X+w,Y,W-X-w,h);
-  guide(x,X,Y,w,h,u);
+  if(level)fine(x,X,Y,w,h,u);else guide(x,X,Y,w,h,u);
   x.strokeStyle='#f2b632';x.lineWidth=2*u;x.strokeRect(X,Y,w,h);x.fillStyle='#f2b632';const d=7*u;
   for(const a of[X,X+w])for(const b of[Y,Y+h])x.fillRect(clamp(a-d,0,W-2*d),clamp(b-d,0,H-2*d),2*d,2*d);
 }
 /* เส้นช่วยจัดภาพ เห็นตอนครอปเท่านั้น ไม่ติดไปในรูปที่บันทึก */
-let turn=0;
+let turn=0,level=0;                  // level = กำลังหมุน แสดงตารางถี่ช่วยจับแนว
+function fine(x,X,Y,w,h,u){
+  const n=Math.max(w,h)/14;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.beginPath();
+  for(let a=w/2%n;a<w;a+=n){x.moveTo(X+a,Y);x.lineTo(X+a,Y+h)}for(let b=h/2%n;b<h;b+=n){x.moveTo(X,Y+b);x.lineTo(X+w,Y+b)}
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2.6*u;x.stroke();x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=u;x.stroke();x.restore();
+}
+function setAng(v){
+  const f=list[cur];if(!f||!bm||busy)return;f.ang=Math.round(clamp(v,-45,45)*10)/10||0;
+  clearTimeout(level);level=setTimeout(()=>{level=0;draw();saveCrops()},900);draw();label();
+}
+$('ang').oninput=()=>setAng(+$('ang').value);$('ang').onchange=saveCrops;$('ang').onpointerup=()=>$('ang').blur();
+$('angl').onclick=()=>setAng(angOf(list[cur])-.1);$('angr').onclick=()=>setAng(angOf(list[cur])+.1);$('ang0').onclick=()=>setAng(0);
 function guide(x,X,Y,w,h,u){
   const g=$('guide').value;if(g==='none')return;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.beginPath();
   if(g==='thirds'||g==='phi')for(const t of g==='phi'?[.381966,.618034]:[1/3,2/3]){x.moveTo(X+w*t,Y);x.lineTo(X+w*t,Y+h);x.moveTo(X,Y+h*t);x.lineTo(X+w,Y+h*t)}
@@ -159,7 +194,7 @@ $('pic').onpointerdown=e=>{if(!$('useCrop').checked||busy||!bm)return;drag=hit(e
 $('pic').onpointermove=e=>{
   if(!$('useCrop').checked||busy||!bm)return;if(!drag){$('pic').style.cursor=cur4(hit(e));return}
   const c=$('cv'),b=c.getBoundingClientRect(),dx=(e.clientX-b.left)/b.width-drag.px,dy=(e.clientY-b.top)/b.height-drag.py,o=drag.q,{hx,hy}=drag,f=list[cur],R=ratioOf(f,c.width,c.height),M=.08;let q;
-  if(!hx&&!hy)q={...o,x:clamp(o.x+dx,0,1-o.w),y:clamp(o.y+dy,0,1-o.h)};
+  if(!hx&&!hy)q=slide(f,{...o,x:clamp(o.x+dx,0,1-o.w),y:clamp(o.y+dy,0,1-o.h)},o,c.width,c.height);
   else if(R){
     const g=c.width/(R*c.height),ax=hx>0?o.x:o.x+o.w,ay=hy>0?o.y:o.y+o.h;            // มุมตรงข้ามอยู่กับที่
     let w=Math.max(o.w+dx*hx,(o.h+dy*hy)/g);w=clamp(w,Math.max(M,M/g),Math.min(hx>0?1-ax:ax,(hy>0?1-ay:ay)/g));const h=w*g;
@@ -169,15 +204,16 @@ $('pic').onpointermove=e=>{
     if(hx<0)x0=clamp(x0+dx,0,x1-M);if(hx>0)x1=clamp(x1+dx,x0+M,1);if(hy<0)y0=clamp(y0+dy,0,y1-M);if(hy>0)y1=clamp(y1+dy,y0+M,1);
     q={x:x0,y:y0,w:x1-x0,h:y1-y0};
   }
+  if(hx||hy)q=hold(f,q,o,c.width,c.height);
   f.crop={...q,k:keyOf(f,c.width,c.height)};draw();label();
 };
 $('pic').onpointerup=$('pic').onpointercancel=()=>{if(drag){drag=null;saveCrops()}};
-$('flip').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rectOf(f,W,H);f.flip=!flipOf(f,W,H);
+$('flip').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rect0(f,W,H);f.flip=!flipOf(f,W,H);
   f.crop=$('ratio').value==='free'?{...fit(q,(q.h*H)/(q.w*W),W,H),k:keyOf(f,W,H)}:null;saveCrops();draw();label()};
-$('undo').onclick=()=>{const f=list[cur];if(!f)return;f.crop=null;f.flip=false;f.solo=true;saveCrops();draw();label()};
-$('same').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rectOf(f,W,H);base={crop:{...q,k:keyOf(f,W,H)},flip:flipOf(f,W,H),land:W>=H};
-  for(const g of list){g.crop=null;g.flip=undefined;g.solo=false}saveCrops();draw();label();$('msg').textContent=`ใช้กรอบนี้กับรูป${base.land?'แนวนอน':'แนวตั้ง'}ทุกรูปแล้ว รูป${base.land?'แนวตั้ง':'แนวนอน'}ใช้สัดส่วนเดียวกันแบบกึ่งกลาง ปรับทีละรูปต่อได้`};
-function label(){const f=list[cur];$('nm').textContent=f?`${f.name} (${cur+1}/${list.length})${$('useCrop').checked&&f.crop?' ✓ ครอปแล้ว':''}`:''}
+$('undo').onclick=()=>{const f=list[cur];if(!f)return;f.crop=null;f.flip=false;f.solo=true;f.ang=0;saveCrops();draw();label()};
+$('same').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rect0(f,W,H);base={crop:{...q,k:keyOf(f,W,H)},flip:flipOf(f,W,H),land:W>=H};
+  for(const g of list){g.crop=null;g.flip=undefined;g.solo=false}saveCrops();draw();label();$('msg').textContent=`ใช้กรอบนี้กับรูป${base.land?'แนวนอน':'แนวตั้ง'}ทุกรูปแล้ว รูป${base.land?'แนวตั้ง':'แนวนอน'}ใช้สัดส่วนเดียวกันแบบกึ่งกลาง ปรับทีละรูปต่อได้ (องศาที่หมุนเป็นของแต่ละรูป ไม่ถูกก๊อปไป)`};
+function label(){const f=list[cur],a=angOf(f);$('ang').value=a;$('angv').textContent=(a>0?'+':'')+a.toFixed(1)+'°';$('nm').textContent=f?`${f.name} (${cur+1}/${list.length})${$('useCrop').checked&&(f.crop||a)?' ✓ ครอปแล้ว':''}`:''}
 function nextCrop(){if(busy||!list.length)return;if(cur<list.length-1)show(cur+1);else $('msg').textContent='ถึงรูปสุดท้ายแล้ว กด "เริ่มทำ" ได้เลย'}
 $('nextcrop').onclick=()=>{nextCrop();$('nextcrop').blur()};
 /* คืนคีย์บอร์ดให้รูปหลังกดปุ่มหรือเลือกสัดส่วน Enter กับลูกศรจะได้ใช้ต่อได้ทันที */
@@ -211,10 +247,12 @@ async function make(file,f){
   const shrink=$('useSize').checked,MAX=+$('max').value*1e6;
   const cut=$('useCrop').checked;
   if(shrink&&!cut&&!$('useLogo').checked&&file.size<=MAX&&/jpe?g$/i.test(file.name))return file;
-  const b=await createImageBitmap(file),q=cut?rectOf(f,b.width,b.height):{x:0,y:0,w:1,h:1},SX=Math.round(q.x*b.width),SY=Math.round(q.y*b.height),SW=Math.max(1,Math.min(b.width-SX,Math.round(q.w*b.width))),SH=Math.max(1,Math.min(b.height-SY,Math.round(q.h*b.height)));let edge=shrink?({1:2400,2:3600,4:5000})[$('max').value]:Infinity,out;
+  const b=await createImageBitmap(file),A=cut?angOf(f):0,q=cut?rectOf(f,b.width,b.height):{x:0,y:0,w:1,h:1},SX=Math.round(q.x*b.width),SY=Math.round(q.y*b.height),SW=Math.max(1,Math.min(b.width-SX,Math.round(q.w*b.width))),SH=Math.max(1,Math.min(b.height-SY,Math.round(q.h*b.height)));
+  const RX=q.x*b.width+1,RY=q.y*b.height+1,PW=A?Math.max(1,Math.floor(q.w*b.width-2)):SW,PH=A?Math.max(1,Math.floor(q.h*b.height-2)):SH;   // หมุน: เผื่อขอบ 1 พิกเซลกันเส้นขาว
+  let edge=shrink?({1:2400,2:3600,4:5000})[$('max').value]:Infinity,out;
   try{for(const jq of shrink?[.9,.84,.78,.72,.66,.6]:[.95]){
-    const k=Math.min(1,edge/Math.max(SW,SH)),[c,x]=canvas(SW*k,SH*k);
-    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(b,SX,SY,SW,SH,0,0,c.width,c.height);stampLogo(x,c.width,c.height);
+    const k=Math.min(1,edge/Math.max(PW,PH)),[c,x]=canvas(PW*k,PH*k);
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';if(A){x.save();x.scale(c.width/PW,c.height/PH);x.translate(-RX,-RY);paint(x,b,A);x.restore()}else x.drawImage(b,SX,SY,SW,SH,0,0,c.width,c.height);stampLogo(x,c.width,c.height);
     out=await c.convertToBlob({type:'image/jpeg',quality:jq});if(!shrink||out.size<=MAX)break;edge*=.94}
   }finally{b.close()}
   const seg=exifSeg(await file.slice(0,262144).arrayBuffer());return seg?new Blob([out.slice(0,2),seg,out.slice(2)],{type:'image/jpeg'}):out;
