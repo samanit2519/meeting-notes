@@ -5,7 +5,7 @@
 :root{--bg:#1d1f21;--panel:#282b2e;--line:#3c4044;--text:#eceae6;--dim:#a5a8aa;--pick:#f2b632}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif;display:grid;grid-template-columns:1fr 340px}
-#pic{display:flex;align-items:center;justify-content:center;padding:16px;min-width:0;min-height:0;height:100vh}
+#pic{position:relative;display:flex;align-items:center;justify-content:center;padding:16px;min-width:0;min-height:0;height:100vh}
 canvas{max-width:100%;max-height:100%}
 aside{background:var(--panel);padding:16px;overflow:auto;height:100vh;display:flex;flex-direction:column;gap:12px}
 h1{font-size:20px;margin:0}.sub{color:var(--pick);margin:-8px 0 0;font-size:14px}p{margin:0}.dim{color:var(--dim);font-size:14px}
@@ -16,14 +16,15 @@ label{display:block;font-size:14px}label.c{display:flex;gap:9px;align-items:cent
 input[type=range]{width:100%;accent-color:var(--pick)}select{width:100%;margin-top:3px}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;display:flex;flex-direction:column;gap:10px}
 #rule[aria-pressed=true]{background:#7db7ff;border-color:#7db7ff;color:#1d1f21;font-weight:700}
+#cnt{position:absolute;top:10px;left:12px;padding:3px 12px;border-radius:6px;background:rgba(0,0,0,.65);font-size:18px;pointer-events:none;user-select:none;font-variant-numeric:tabular-nums}#cnt b{color:var(--pick)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{font-size:14px;padding:6px 10px}#cv.crop,#pic:has(.crop){touch-action:none}
 .nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 @media(max-width:800px){body{display:block}#pic{height:50vh}aside{height:auto}}
 </style></head><body>
-<div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div>
+<div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas><div id="cnt" hidden></div></div>
 <aside>
-  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 11</p>
+  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 12</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <div class="nav"><button id="prev" disabled>←</button><span id="nm"></span><button id="next" disabled>→</button></div>
   <fieldset><label class="c"><input type="checkbox" id="useCrop"> ครอปรูป</label>
@@ -231,7 +232,7 @@ $('flip').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm
 $('undo').onclick=()=>{const f=list[cur];if(!f)return;f.crop=null;f.flip=false;f.solo=true;f.ang=0;saveCrops();draw();label()};
 $('same').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rect0(f,W,H);base={crop:{...q,k:keyOf(f,W,H)},flip:flipOf(f,W,H),land:W>=H};
   for(const g of list){g.crop=null;g.flip=undefined;g.solo=false}saveCrops();draw();label();$('msg').textContent=`ใช้กรอบนี้กับรูป${base.land?'แนวนอน':'แนวตั้ง'}ทุกรูปแล้ว รูป${base.land?'แนวตั้ง':'แนวนอน'}ใช้สัดส่วนเดียวกันแบบกึ่งกลาง ปรับทีละรูปต่อได้ (องศาที่หมุนเป็นของแต่ละรูป ไม่ถูกก๊อปไป)`};
-function label(){const f=list[cur],a=angOf(f);$('ang').value=a;$('angv').textContent=(a>0?'+':'')+a.toFixed(1)+'°';$('nm').textContent=f?`${f.name} (${cur+1}/${list.length})${$('useCrop').checked&&(f.crop||a)?' ✓ ครอปแล้ว':''}`:''}
+function label(){const f=list[cur],a=angOf(f);$('ang').value=a;$('angv').textContent=(a>0?'+':'')+a.toFixed(1)+'°';const n=list.length;$('cnt').hidden=!f;if(f)$('cnt').innerHTML=`ภาพที่ <b>${cur+1}</b> / ${n} · ${Math.round((cur+1)/n*100)}%`;$('nm').textContent=f?`${f.name}${$('useCrop').checked&&(f.crop||a)?' ✓ ครอปแล้ว':''}`:''}
 function nextCrop(){if(busy||!list.length)return;if(cur<list.length-1)show(cur+1);else $('msg').textContent='ถึงรูปสุดท้ายแล้ว กด "เริ่มทำ" ได้เลย'}
 $('nextcrop').onclick=()=>{nextCrop();$('nextcrop').blur()};
 /* คืนคีย์บอร์ดให้รูปหลังกดปุ่มหรือเลือกสัดส่วน Enter กับลูกศรจะได้ใช้ต่อได้ทันที */
@@ -254,7 +255,7 @@ async function openDir(h){
   let sv={};try{sv=JSON.parse(localStorage.getItem('crop:'+h.name)||'{}')}catch{}
   base=sv.base||null;for(const f of l)Object.assign(f,sv.f?.[f.path]);
   list=l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));cur=0;bm?.close();bm=null;$('cv').hidden=true;$('empty').hidden=false;
-  $('info').textContent=list.length?`"${h.name}" ${list.length} รูป`:`"${h.name}" ไม่มีรูป JPG, PNG หรือ WebP`;$('nm').textContent='';ui();show(0);
+  $('info').textContent=list.length?`"${h.name}" ${list.length} รูป`:`"${h.name}" ไม่มีรูป JPG, PNG หรือ WebP`;label();ui();show(0);
 }
 window.receive=h=>{if(busy)return false;openDir(h);return true};
 $('open').onclick=async()=>{if(!window.showDirectoryPicker){$('msg').textContent='ใช้ได้เฉพาะ Chrome หรือ Edge บนคอมพิวเตอร์';return}

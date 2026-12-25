@@ -65,6 +65,7 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 #view img{max-width:100%;max-height:100%;object-fit:contain}
 #view .bar{padding:10px 16px;background:var(--panel)}
 #vtags{display:flex;gap:6px}#vtags b{padding:0 12px;border-radius:4px;line-height:28px;font-size:14px}
+.cnt{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}.cnt b{color:var(--pick)}#epanel .cnt{font-size:18px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -79,13 +80,13 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" class="main" style="font-size:15px;padding:5px 14px" disabled>แต่งรูปที่เลือก</button><b>1009 Studio คัดรูป · รุ่น 9</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" class="main" style="font-size:15px;padding:5px 14px" disabled>แต่งรูปที่เลือก</button><b>1009 Studio คัดรูป · รุ่น 10</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 9</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 10</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
@@ -98,14 +99,14 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
   <div class="bar">
     <button id="vprev">← ก่อนหน้า</button><button id="vnext">ถัดไป →</button>
     <button id="vsel" class="main">เลือก</button>
-    <span id="vname"></span><span id="vtags"></span><span class="grow"></span>
+    <span id="vcnt" class="cnt"></span><span id="vname"></span><span id="vtags"></span><span class="grow"></span>
     <button id="vclose">ปิด</button>
   </div>
 </div>
 <div id="ed" role="dialog" aria-label="แต่งรูป">
   <div class="pic"><canvas id="ecv"></canvas></div>
   <div id="epanel">
-    <h2>แต่งรูปที่เลือก</h2><p id="ename"></p>
+    <h2>แต่งรูปที่เลือก</h2><p id="ecnt" class="cnt"></p><p id="ename"></p>
     <label class="ck"><input type="checkbox" id="xa"> <span><b>1. ปรับแสงออโต้</b><br>ดูแสงและสีขาวทีละรูป</span></label>
     <label class="ck"><input type="checkbox" id="xp"> <span><b>2. ใส่พรีเซตทับ</b><br><span id="xn"></span></span></label>
     <label id="xvl">ความเข้มพรีเซต <output id="xo"></output><input type="range" id="xv" min="0" max="100" step="5" value="100"></label>
@@ -360,7 +361,7 @@ function tags(p,box){
 }
 function paint(p){
   if(p.el){p.el.classList.toggle('sel',!!p.sel);p.el.classList.toggle('best',!!p.best);p.el.setAttribute('aria-checked',!!p.sel);tags(p,p.el.querySelector('.tags'))}
-  if(order[cur]===p){$('vname').textContent=`${p.best?'★ ':''}${p.name} (${cur+1}/${order.length})`;tags(p,$('vtags'));$('vsel').textContent=p.sel?'✓ เลือกแล้ว':'เลือก'}
+  if(order[cur]===p){$('vcnt').innerHTML=nth(cur,order.length);$('vname').textContent=`${p.best?'★ ':''}${p.name}`;tags(p,$('vtags'));$('vsel').textContent=p.sel?'✓ เลือกแล้ว':'เลือก'}
 }
 /* เลือกรูปติดดาวทุกกลุ่ม ข้ามกลุ่มที่เลือกเองไว้แล้ว กดซ้ำเพื่อยกเลิก */
 function starBtn(){$('stars').disabled=!ready;$('stars').textContent=auto.length?`ยกเลิก ★ ${auto.length} รูป`:'เลือก ★ ทั้งหมด'}
@@ -380,6 +381,7 @@ function save(){
 }
 function count(){const a=$('allone');if(a)a.textContent=singles.every(p=>p.sel)?'ยกเลิกรูปเดี่ยวทั้งหมด':`เลือกรูปเดี่ยวทั้งหมด ${singles.length} รูป`;const n=photos.filter(p=>p.sel).length;$('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=$('edit').disabled=!n}
 
+const nth=(i,n)=>`ภาพที่ <b>${i+1}</b> / ${n} · ${Math.round((i+1)/n*100)}%`;
 async function show(i){
   if(i<0||i>=order.length)return;cur=i;const p=order[i];
   $('view').classList.add('on');$('vimg').src=p.url;$('faces').hidden=!p.faces?.length;$('faces').textContent='';paint(p);
@@ -476,7 +478,7 @@ function draw(before){
 function edUI(){
   const p=ed.list[ed.i];
   for(const [k] of SL){const v=p.adj?.[k]||0;$('e_'+k).value=v;$('o_'+k).textContent=v>0?'+'+v:v}
-  $('ename').textContent=`${p.name} (${ed.i+1}/${ed.list.length})`;
+  $('ecnt').innerHTML=nth(ed.i,ed.list.length);$('ename').textContent=p.name;
   [...$('estrip').children].forEach((b,j)=>{b.className=(j===ed.i?'now ':'')+(ed.list[j].adj?'done':'')});
   const n=fxOn()?ed.list.length:ed.list.filter(p=>p.adj).length,m=ed.list.filter(q=>q.grp===p.grp).length;
   $('esave').textContent=`บันทึกรูปที่แต่ง ${n} รูป`;$('esave').disabled=edBusy||!n;
