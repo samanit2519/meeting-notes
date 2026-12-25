@@ -46,12 +46,14 @@ function parseXmp(t){
     return c;
   };
   const n=33,d=new Float32Array(n*n*n*3);let i=0;for(let b=0;b<n;b++)for(let q=0;q<n;q++)for(let r=0;r<n;r++){const c=f(r/32,q/32,b/32);d[i++]=c[0];d[i++]=c[1];d[i++]=c[2]}
-  const miss=[['Clarity2012','Clarity'],['Texture','Texture'],['Dehaze','Dehaze'],['GrainAmount','เม็ดเกรน'],['PostCropVignetteAmount','ขอบมืด'],['LuminanceSmoothing','ลดนอยส์'],['Glow','Glow']].filter(x=>g(x[0])).map(x=>x[1]);if(g('Sharpness')>40)miss.push('เพิ่มความคม');
+  const miss=[['Clarity2012','Clarity'],['Texture','Texture'],['Dehaze','Dehaze'],['LuminanceSmoothing','ลดนอยส์'],['Glow','Glow']].filter(x=>g(x[0])).map(x=>x[1]);if(g('Sharpness')>40)miss.push('เพิ่มความคม');
   if(/<crs:(MaskGroupBasedCorrections|GradientBasedCorrections|CircularGradientBasedCorrections)>/.test(t))miss.push('มาสก์');if(['RedHue','RedSaturation','GreenHue','GreenSaturation','BlueHue','BlueSaturation'].some(k=>g(k)))miss.push('Calibration');
   if(/<crs:Look>/.test(t)&&!/crs:Name="Adobe (Color|Standard|Monochrome)"/.test(t))miss.push('โปรไฟล์สี');
   let same=true;for(let j=0;same&&j<d.length;j+=3){const z=j/3,w=[z%n,(z/n|0)%n,z/n/n|0];same=w.every((x,q)=>Math.abs(d[j+q]-x/32)<.004)}
-  if(same)throw Error(miss.length?'พรีเซตนี้มีแต่ส่วนที่โปรแกรมทำไม่ได้: '+miss.join(', '):'พรีเซตนี้ไม่มีการปรับแสงหรือสี');
-  return{n,d,note:'สีใกล้เคียง Lightroom ไม่เหมือนเป๊ะ'+(miss.length?' · ส่วนที่ทำตามไม่ได้: '+miss.join(', '):'')};
+  const fx={};if(g('PostCropVignetteAmount'))Object.assign(fx,{v:p('PostCropVignetteAmount'),vm:'PostCropVignetteMidpoint' in v?p('PostCropVignetteMidpoint'):.5,vf:'PostCropVignetteFeather' in v?p('PostCropVignetteFeather'):.5,vr:p('PostCropVignetteRoundness')});
+  if(g('GrainAmount')>0)Object.assign(fx,{g:p('GrainAmount'),gs:'GrainSize' in v?g('GrainSize'):25,gf:'GrainFrequency' in v?p('GrainFrequency'):.5});
+  const has=!!(fx.v||fx.g);if(same&&!has)throw Error(miss.length?'พรีเซตนี้มีแต่ส่วนที่โปรแกรมทำไม่ได้: '+miss.join(', '):'พรีเซตนี้ไม่มีการปรับแสงหรือสี');
+  return{n,d,fx:has?fx:null,note:'สีใกล้เคียง Lightroom ไม่เหมือนเป๊ะ'+(miss.length?' · ส่วนที่ทำตามไม่ได้: '+miss.join(', '):'')};
 }
 /* ออโต้: ขอบมืดสว่าง แสงกลาง และสมดุลสีขาว จำกัดไม่ให้ดึงแรง */
 function autoTab(bm){
@@ -77,7 +79,29 @@ function applyColor(a,A,P,k){
     a[i]=r*255+.5;a[i+1]=g*255+.5;a[i+2]=b*255+.5;
   }
 }
+/* ขอบมืด/สว่าง และเม็ดเกรน ทำหลังสี · a = พิกเซลแถบที่เริ่มแถว y0 ของรูปขนาด W×H · ขนาดเกรนเทียบกับด้านยาว จอตัวอย่างกับไฟล์จริงจึงใกล้เคียงกัน */
+let _gt=null;
+function grainTile(size,rough){      // แผ่นเกรน 1024×1024 ต่อกันได้ไม่เห็นรอย ค่าเฉลี่ย 0 ส่วนเบี่ยงเบน 1
+  const key=size.toFixed(3)+'|'+rough;if(_gt?.key===key)return _gt.t;
+  const N=1024,M=N-1;let sd=0x1009;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const layer=sg=>{let a=new Float32Array(N*N);for(let i=0;i<a.length;i++)a[i]=rnd()+rnd()+rnd()-1.5;
+    if(sg>.25){const r=Math.min(12,Math.ceil(sg*2.5)),w=[];let q=0;for(let i=-r;i<=r;i++)q+=w[i+r]=Math.exp(-i*i/(2*sg*sg));
+      for(const st of[0,1]){const o=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let i=-r;i<=r;i++)s+=w[i+r]*(st?a[((y+i)&M)*N+x]:a[y*N+((x+i)&M)]);o[y*N+x]=s/q}a=o}}
+    let s=0;for(const v of a)s+=v*v;s=Math.sqrt(s/a.length)||1;return a.map(v=>v/s)};
+  const f=layer(size*.5),c=layer(size*1.2),k=.15+.45*rough,t=f.map((v,i)=>(v*(1-k)+c[i]*k)/Math.hypot(1-k,k));_gt={key,t};return t;
+}
+function applyFx(a,W,H,y0,fx,k){
+  if(!fx||!k)return;const h=a.length/4/W,A=(fx.v||0)*k,hx=W/2,hy=H/2,D=Math.hypot(hx,hy),R=Math.max(0,fx.vr||0),e=.35+.65*(fx.vm??.5),f=.02+.63*(fx.vf??.5),lo=Math.max(0,e-f),hi=e+f;
+  const sc=Math.max(W,H)/6000,full=1+(fx.gs??25)/25*1.6,cell=full*sc,G=fx.g?fx.g*k*.11*255*Math.min(1,Math.sqrt(cell)*.9+.1):0,T=G?grainTile(Math.max(.3,cell),fx.gf??.5):null;
+  for(let y=0,i=0;y<h;y++){const Y=y+y0,dy=Y+.5-hy,ty=(Y&1023)*1024;
+    for(let x=0;x<W;x++,i+=4){let r=a[i],g=a[i+1],b=a[i+2];
+      if(A){const dx=x+.5-hx,q=(1-R)*Math.hypot(dx/hx,dy/hy)*Math.SQRT1_2+R*Math.sqrt(dx*dx+dy*dy)/D,u=q<=lo?0:q>=hi?1:(q-lo)/(hi-lo),w=u*u*(3-2*u)*A*.9;
+        if(w<0){const m=1+w;r*=m;g*=m;b*=m}else{r+=(255-r)*w;g+=(255-g)*w;b+=(255-b)*w}}
+      if(T){const l=(.2126*r+.7152*g+.0722*b)/255,n=T[ty+(x&1023)]*G*(.35+2.6*l*(1-l));r+=n;g+=n;b+=n}
+      a[i]=r+.5|0;a[i+1]=g+.5|0;a[i+2]=b+.5|0;
+      if(r<0)a[i]=0;if(g<0)a[i+1]=0;if(b<0)a[i+2]=0}}
+}
 /* พรีเซตที่จำไว้ในเบราว์เซอร์ ใช้ตัวเดียวกันทุกเมนู */
 async function readPreset(f){const t=await f.text(),l=/\.cube$/i.test(f.name)?parseCube(t):parseXmp(t);l.name=f.name.replace(/\.[^.]+$/,'');return l}
-function savePreset(l){try{const u=new Uint8Array(Uint16Array.from(l.d,x=>x*65535+.5).buffer);let z='';for(let i=0;i<u.length;i+=8192)z+=String.fromCharCode(...u.subarray(i,i+8192));localStorage.setItem('live_ps',JSON.stringify({n:l.n,name:l.name,note:l.note,d:btoa(z)}));return true}catch{return false}}
-function loadPreset(){try{const z=JSON.parse(localStorage.getItem('live_ps')||'null');if(!z)return null;const u=Uint8Array.from(atob(z.d),c=>c.charCodeAt(0));return{n:z.n,name:z.name,note:z.note,d:Float32Array.from(new Uint16Array(u.buffer),x=>x/65535)}}catch{return null}}
+function savePreset(l){try{const u=new Uint8Array(Uint16Array.from(l.d,x=>x*65535+.5).buffer);let z='';for(let i=0;i<u.length;i+=8192)z+=String.fromCharCode(...u.subarray(i,i+8192));localStorage.setItem('live_ps',JSON.stringify({n:l.n,name:l.name,note:l.note,fx:l.fx||undefined,d:btoa(z)}));return true}catch{return false}}
+function loadPreset(){try{const z=JSON.parse(localStorage.getItem('live_ps')||'null');if(!z)return null;const u=Uint8Array.from(atob(z.d),c=>c.charCodeAt(0));return{n:z.n,name:z.name,note:z.note,fx:z.fx||null,d:Float32Array.from(new Uint16Array(u.buffer),x=>x/65535)}}catch{return null}}
