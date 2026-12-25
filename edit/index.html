@@ -26,6 +26,7 @@ label.c:has(input:disabled){opacity:.45}input[type=range]{width:100%;accent-colo
 .cell button{position:absolute;top:4px;right:4px;padding:1px 9px;font-size:13px;background:#000a;border-color:#fff5;opacity:0}.cell:hover button,.cell button:focus-visible{opacity:1}@media(hover:none){.cell button{opacity:1}}
 .seg{display:flex}.seg button{flex:1;border-radius:0;padding:6px 8px;font-size:15px}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0;border-left:0}.seg [aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}
 .two{display:flex;gap:8px}.two button{flex:1;font-size:14px;padding:6px 8px}
+select{font:inherit;width:100%;color:var(--text);background:#3a3e42;border:1px solid #50555a;border-radius:6px;padding:8px}#man{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}#man div{display:flex;gap:8px;align-items:center}#man span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#man div button{font-size:13px;padding:3px 10px}
 .row{display:flex;justify-content:space-between}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}legend{font-size:14px;color:var(--pick);padding:0 6px}
 .nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -34,7 +35,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 </style></head><body>
 <div id="left"><div id="grid" hidden></div><div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div><div id="cnt" hidden></div></div>
 <aside>
-  <h1>แต่งรูป</h1><p class="sub">1009 Studio · รุ่น 2</p>
+  <h1>แต่งรูป</h1><p class="sub">1009 Studio · รุ่น 3</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <canvas id="hist" width="612" height="220" role="img" aria-label="Histogram" hidden></canvas>
   <div class="seg" id="views"><button id="vg">ตาราง</button><button id="v1">ทีละรูป</button></div>
@@ -45,9 +46,10 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
     <div class="seg" id="scope"><button id="s0">ทุกรูป</button><button id="s1">เฉพาะรูปนี้</button></div>
     <label class="c"><input type="checkbox" id="xa"> ปรับแสงออโต้</label>
     <label class="c"><input type="checkbox" id="xp"> ใส่พรีเซต</label>
-    <p class="dim" id="xn"></p>
+    <select id="ps" aria-label="เลือกพรีเซต"></select><p class="dim" id="xn"></p>
     <label id="xvl"><span class="row">ความแรงพรีเซต<output id="xo"></output></span><input type="range" id="xv" min="0" max="100" step="5" value="100"></label>
-    <button id="xb">เลือกไฟล์พรีเซต</button><input type="file" id="xf" accept=".xmp,.cube" hidden>
+    <button id="xm" aria-expanded="false">เพิ่มหรือเอาพรีเซตออก</button>
+    <div id="man" hidden></div><input type="file" id="xf" accept=".xmp,.cube" multiple hidden>
     <button id="back">กลับไปใช้ค่าเดียวกับทุกรูป</button><p class="dim" id="nn"></p>
   </fieldset>
   <button id="before" disabled>กดค้างไว้ ดูรูปก่อนแต่ง</button>
@@ -58,7 +60,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 <script>
 let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
 const $=id=>document.getElementById(id),OUT='แต่งแล้ว';
-let root,list=[],cur=0,src=null,at=null,busy=false,halt=false,run=0,lut=loadPreset();
+let root,list=[],cur=0,src=null,at=null,busy=false,halt=false,run=0;
 function exifSeg(buf){
   try{
     const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;
@@ -80,11 +82,26 @@ function exifSeg(buf){
   return null;
 }
 
+/* ---------- พรีเซตประจำร้าน ไม่เกิน 5 ตัว เก็บในเบราว์เซอร์ + ชุดเริ่มต้นจาก ../presets/list.json บนเว็บ ---------- */
+const MAX=5,P=[];
+const enc=d=>{const u=new Uint8Array(Uint16Array.from(d,x=>x*65535+.5).buffer);let z='';for(let i=0;i<u.length;i+=8192)z+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(z)},dec=t=>Float32Array.from(new Uint16Array(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer),x=>x/65535);
+function slim(l){                    // ตารางสีใหญ่กว่า 33 ช่อง ย่อลง เก็บครบ 5 ตัวได้ไม่เต็ม
+  if(l.n<=33)return l;const n=l.n,m=33,d=new Float32Array(m**3*3),g=(r,q,b,c)=>l.d[(r+(q+b*n)*n)*3+c];let o=0;
+  for(let b=0;b<m;b++)for(let q=0;q<m;q++)for(let r=0;r<m;r++){const p=[r,q,b].map(v=>v/(m-1)*(n-1)),i=p.map(v=>Math.min(n-2,v|0)),f=p.map((v,k)=>v-i[k]);
+    for(let c=0;c<3;c++){let v=0;for(let k=0;k<8;k++)v+=g(i[0]+(k&1),i[1]+(k>>1&1),i[2]+(k>>2&1),c)*(k&1?f[0]:1-f[0])*(k&2?f[1]:1-f[1])*(k&4?f[2]:1-f[2]);d[o++]=v}}
+  return{...l,n:m,d};
+}
+try{for(const z of JSON.parse(localStorage.getItem('presets5')||'[]'))P.push({n:z.n,name:z.name,note:z.note,d:dec(z.d)})}catch{}
+let gone=[];try{gone=JSON.parse(localStorage.getItem('presets_gone')||'[]')}catch{}          // ชื่อที่เอาออกเอง ไม่ดึงจากเว็บกลับมา
+function keepP(){try{localStorage.setItem('presets5',JSON.stringify(P.map(l=>({n:l.n,name:l.name,note:l.note,d:enc(l.d)}))));localStorage.setItem('presets_gone',JSON.stringify(gone));return true}catch{return false}}
+function putP(l){l=slim(l);const i=P.findIndex(q=>q.name===l.name);if(i>=0)P[i]=l;else if(P.length<MAX)P.push(l);else return false;gone=gone.filter(n=>n!==l.name);return true}
+{const l=loadPreset();if(l&&!P.length&&!gone.includes(l.name)&&putP(l))keepP()}                        // ตัวที่ใช้อยู่เดิม
+const byName=n=>P.find(l=>l.name===n)||null;
 /* ---------- ค่าแต่ง: G = ค่ารวมของทุกรูป · f.o = ค่าของรูปที่ตั้งเอง (ไม่เปลี่ยนตามค่ารวม) ----------
    ตาราง: เลือกรูปไว้ = แต่งเฉพาะที่เลือก ไม่ได้เลือก = ทุกรูป · ทีละรูป: เลือกได้ว่าทุกรูปหรือเฉพาะรูปนี้ */
-const G={a:true,p:false,v:100};let grid=true,solo=false,last=-1;
-try{const z=JSON.parse(localStorage.getItem('photo_fx')||'{"a":true}');G.a=!!z.a;G.p=!!(lut&&z.p);if(z.v!=null)G.v=+z.v}catch{}
-const eff=f=>f?.o||G,wantA=f=>eff(f).a,wantK=f=>lut&&eff(f).p?eff(f).v/100:0,picked=()=>list.filter(f=>f.sel);
+const G={a:true,p:false,v:100,id:null};let grid=true,solo=false,last=-1;
+try{const z=JSON.parse(localStorage.getItem('photo_fx')||'{"a":true}');G.a=!!z.a;G.p=!!z.p;if(z.v!=null)G.v=+z.v;G.id=z.id||loadPreset()?.name||null}catch{}if(!byName(G.id))G.id=P[0]?.name||null;
+const eff=f=>f?.o||G,wantA=f=>eff(f).a,lutOf=f=>byName(eff(f).id),wantK=f=>eff(f).p&&lutOf(f)?eff(f).v/100:0,picked=()=>list.filter(f=>f.sel);
 const target=()=>{if(!grid)return solo&&list[cur]?[list[cur]]:null;const s=picked();return s.length?s:null};
 function keep(){
   try{localStorage.setItem('photo_fx',JSON.stringify(G))}catch{}
@@ -103,13 +120,36 @@ function hist(d){
 }
 let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(grid)for(const f of seen)tint(f);else draw()})};
 function set(c){const t=target();if(t)for(const f of t)f.o={...eff(f),...c};else Object.assign(G,c);keep();ui();redraw()}
-$('xa').onchange=()=>set({a:$('xa').checked});$('xp').onchange=()=>set({p:$('xp').checked});$('xv').oninput=()=>set({v:+$('xv').value});$('xb').onclick=()=>$('xf').click();
-$('xf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{lut=await readPreset(f)}catch(x){$('msg').textContent='ใช้ไฟล์พรีเซตนี้ไม่ได้: '+x.message;return}savePreset(lut);set({p:true,v:100})};
+$('xa').onchange=()=>set({a:$('xa').checked});$('xp').onchange=()=>set({p:$('xp').checked});$('xv').oninput=()=>set({v:+$('xv').value});
+$('ps').onchange=()=>{const n=$('ps').value;if(!target())savePreset(byName(n));set({id:n,p:true});$('ps').blur()};
+$('xm').onclick=()=>{$('man').hidden=!$('man').hidden;ui()};
+$('xf').onchange=async e=>{
+  const fs=[...e.target.files],bad=[];e.target.value='';let l=null;
+  for(const f of fs)try{const q=await readPreset(f);if(!putP(q)){bad.push(`${f.name}: ครบ ${MAX} ตัวแล้ว`);continue}l=byName(q.name)}catch(x){bad.push(`${f.name}: ${x.message}`)}
+  if(l){if(!keepP())bad.push('ที่เก็บในเบราว์เซอร์เต็ม พรีเซตจะหายเมื่อปิดหน้านี้');if(!target())savePreset(l);set({id:l.name,p:true})}
+  $('msg').textContent=bad.length?'พรีเซตมีปัญหา '+bad.join(' · '):l?`เพิ่มพรีเซตแล้ว ตอนนี้มี ${P.length}/${MAX} ตัว`:'';
+};
+function dropP(n){
+  const use=list.filter(f=>f.o?.id===n&&f.o.p).length;if(!confirm(`เอา "${n}" ออก?`+(use?` มี ${use} รูปที่ตั้งใช้ตัวนี้อยู่ จะเปลี่ยนไปใช้ตัวแรกแทน`:'')))return;
+  P.splice(P.findIndex(l=>l.name===n),1);gone.push(n);const to=P[0]?.name||null;if(G.id===n){G.id=to;if(to)savePreset(P[0])}for(const f of list)if(f.o?.id===n)f.o.id=to;keepP();keep();ui();redraw();
+}
+function manage(){
+  const b=$('man');$('xm').textContent=P.length?`เพิ่มหรือเอาพรีเซตออก (${P.length}/${MAX})`:'เพิ่มพรีเซต';$('xm').setAttribute('aria-expanded',!b.hidden);if(b.hidden)return;b.textContent='';
+  for(const l of P){const d=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button');t.textContent=t.title=l.name;x.textContent='เอาออก';x.setAttribute('aria-label','เอา '+l.name+' ออก');x.onclick=()=>dropP(l.name);d.append(t,x);b.append(d)}
+  const a=document.createElement('button');a.id='xb';a.disabled=P.length>=MAX;a.textContent=a.disabled?'ครบ 5 ตัวแล้ว เอาออกก่อนถึงจะเพิ่มได้':'+ เพิ่มพรีเซต (.xmp หรือ .cube)';a.onclick=()=>$('xf').click();b.append(a);
+}
+/* ชุดที่เก็บบนเว็บ เปิดเครื่องไหนก็มีให้ */
+async function webP(){
+  try{const L=await(await fetch('../presets/list.json',{cache:'no-cache'})).json();let n=0;
+    for(const q of L){if(P.length>=MAX)break;if(byName(q.name)||gone.includes(q.name))continue;const z=await fetch('../presets/'+encodeURIComponent(q.file));if(!z.ok)continue;const l=await readPreset(new File([await z.blob()],q.file));l.name=q.name;if(putP(l))n++}
+    if(n){keepP();if(!byName(G.id))G.id=P[0].name;ui();redraw()}
+  }catch(e){console.warn('โหลดพรีเซตจากเว็บไม่ได้',e)}
+}
 $('back').onclick=()=>{for(const f of target()||list)f.o=null;solo=false;keep();ui();redraw()};
 $('s0').onclick=()=>{solo=false;ui()};$('s1').onclick=()=>{solo=true;ui()};
 function draw(before){
   if(!src||grid)return;const f=list[cur],c=$('cv'),o=new ImageData(new Uint8ClampedArray(src.data),src.width,src.height),a=wantA(f),k=wantK(f);
-  if(!before&&(a||k))applyColor(o.data,a?at:null,k?lut:null,k);
+  if(!before&&(a||k))applyColor(o.data,a?at:null,k?lutOf(f):null,k);
   if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}c.getContext('2d').putImageData(o,0,0);hist(o.data);
 }
 /* ---------- ตาราง: โหลดเฉพาะรูปที่เลื่อนมาถึง เปิดโฟลเดอร์ใหญ่จึงไม่ต้องรอ ---------- */
@@ -129,7 +169,7 @@ async function pump(){
 }
 function tint(f){
   if(!f.px||!f.el)return;const o=new ImageData(new Uint8ClampedArray(f.px.data),f.px.width,f.px.height),a=wantA(f),k=wantK(f),c=f.el.firstChild;
-  if(a||k)applyColor(o.data,a?f.at:null,k?lut:null,k);if(c.width!==o.width||c.height!==o.height){c.width=o.width;c.height=o.height}c.getContext('2d').putImageData(o,0,0);if(f===active())hist(o.data);
+  if(a||k)applyColor(o.data,a?f.at:null,k?lutOf(f):null,k);if(c.width!==o.width||c.height!==o.height){c.width=o.width;c.height=o.height}c.getContext('2d').putImageData(o,0,0);if(f===active())hist(o.data);
 }
 function build(){
   io.disconnect();seen.clear();wait=[];$('grid').textContent='';$('grid').scrollTop=0;
@@ -174,8 +214,10 @@ function ui(){
   $('grid').hidden=!grid||!n;$('hist').hidden=!n;$('pic').hidden=grid&&!!n;$('views').hidden=!n;$('vg').setAttribute('aria-pressed',grid);$('v1').setAttribute('aria-pressed',!grid);
   $('wl').hidden=$('selb').hidden=!grid||!n;$('nav').hidden=$('scope').hidden=$('before').hidden=grid;$('s0').setAttribute('aria-pressed',!solo);$('s1').setAttribute('aria-pressed',solo);
   $('who').textContent=!t?'ใช้กับทุกรูป':grid?`ใช้กับ ${m} รูปที่เลือก`:'ใช้เฉพาะรูปนี้';
-  $('xa').checked=e[0].a;$('xa').indeterminate=!same('a');$('xp').checked=!!lut&&e[0].p;$('xp').indeterminate=!!lut&&!same('p');$('xv').value=e[0].v;$('xo').textContent=same('v')?e[0].v+'%':'หลายค่า';
-  $('xp').disabled=!lut;$('xn').textContent=lut?lut.name+(lut.note?' · '+lut.note:''):'ยังไม่มีพรีเซต ใส่ไฟล์ .xmp หรือ .cube';$('xvl').hidden=!lut||!e.some(x=>x.p);$('xb').textContent=lut?'เปลี่ยนพรีเซต':'เลือกไฟล์พรีเซต';
+  $('xa').checked=e[0].a;$('xa').indeterminate=!same('a');$('xp').checked=!!P.length&&e[0].p;$('xp').indeterminate=!!P.length&&!same('p');$('xv').value=e[0].v;$('xo').textContent=same('v')?e[0].v+'%':'หลายค่า';
+  const have=P.length>0,one=same('id'),L=one?byName(e[0].id):null,q=P.map(l=>l.name).join('\n')+one;
+  if($('ps').key!==q){$('ps').key=q;$('ps').replaceChildren(...(one?[]:[new Option('หลายตัว','')]),...P.map(l=>new Option(l.name,l.name)))}$('ps').value=one?e[0].id||'':'';if(!one)$('ps').options[0].disabled=true;
+  $('ps').hidden=!have;$('xp').disabled=!have;$('xn').textContent=have?L?.note||'':'ยังไม่มีพรีเซต เพิ่มได้ไม่เกิน 5 ตัว';$('xn').hidden=!$('xn').textContent;$('xvl').hidden=!have||!e.some(x=>x.p);manage();
   $('back').hidden=!(t||list).some(f=>f.o);$('back').textContent=t?'กลับไปใช้ค่าเดียวกับทุกรูป':`ล้างค่าที่ตั้งเอง ${own} รูป`;$('nn').textContent=!t&&own?`มี ${own} รูปที่ตั้งค่าเอง ไม่เปลี่ยนตามค่านี้`:'';$('fx').disabled=busy;
   for(const q of list)if(q.el){q.el.classList.toggle('sel',!!q.sel);q.el.classList.toggle('own',!!q.o);q.el.setAttribute('aria-checked',!!q.sel)}
   $('cnt').hidden=!f;if(f)$('cnt').innerHTML=grid?`ทั้งหมด ${n} รูป`+(m?` · เลือก <b>${m}</b>`:''):`ภาพที่ <b>${cur+1}</b> / ${n} · ${Math.round((cur+1)/n*100)}%`;$('nm').textContent=f?f.name:'';
@@ -196,7 +238,7 @@ async function openDir(h){
   const my=++run,l=[];root=h;$('info').textContent='กำลังอ่านรายชื่อ…';
   try{await walk(h,l)}catch(e){$('info').textContent='อ่านโฟลเดอร์ไม่ได้: '+e.message;return}
   if(my!==run)return;let sv={};try{sv=JSON.parse(localStorage.getItem('edit:'+h.name)||'{}')}catch{}
-  for(const f of l){const o=sv[f.path];f.o=!o?null:'a'in o?o:{a:G.a&&!o.na,p:G.p&&!o.np,v:G.v}}
+  for(const f of l){const o=sv[f.path];f.o=!o?null:'a'in o?{...G,...o}:{...G,a:G.a&&!o.na,p:G.p&&!o.np};if(f.o&&!byName(f.o.id))f.o.id=G.id}
   list=l.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true}));cur=0;src=null;$('cv').hidden=true;$('empty').hidden=false;
   $('info').textContent=list.length?`"${h.name}" ${list.length} รูป`:`"${h.name}" ไม่มีรูป JPG, PNG หรือ WebP`;grid=true;solo=false;last=-1;build();ui();
 }
@@ -214,13 +256,13 @@ async function start(todo){
   let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
   const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`${OUT} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}`;
   let ok=0,asis=0,next=0;const bad=[],used=new Map(),t0=performance.now();
-  const jobs=todo.map(f=>{const a=wantA(f),k=wantK(f),s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);return{f,a,k,out:s+(n>1?`_ซ้ำ${n}`:'')+(a||k?'.jpg':f.name.slice(s.length))}});
+  const jobs=todo.map(f=>{const a=wantA(f),k=wantK(f),s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);return{f,a,k,l:k?lutOf(f):null,out:s+(n>1?`_ซ้ำ${n}`:'')+(a||k?'.jpg':f.name.slice(s.length))}});
   try{
     const out=await root.getDirectoryHandle(name,{create:true});
     await Promise.all(Array.from({length:Math.min(jobs.length,Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)))},async()=>{
-      const w=new Worker('../color/work.js?v=22');w.postMessage({lut});
+      const w=new Worker('../color/work.js?v=22');let cur=null;
       while(next<jobs.length&&!halt){
-        const i=next++,{f,a,k,out:nm}=jobs[i];
+        const i=next++,{f,a,k,l,out:nm}=jobs[i];if(l&&l!==cur)w.postMessage({lut:cur=l});
         try{
           const file=await f.h.getFile();let b=file;                      // ยกเว้นทั้งสองอย่าง: ก๊อปต้นฉบับไปให้ครบชุด
           if(a||k){const q=await new Promise((y,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):y(e.data.blob);w.onerror=()=>no(Error('แต่งไม่ได้'));w.postMessage({id:i,file,auto:a,k,t:null})}),seg=exifSeg(await file.slice(0,262144).arrayBuffer());b=seg?new Blob([q.slice(0,2),seg,q.slice(2)],{type:'image/jpeg'}):q}
@@ -235,7 +277,5 @@ async function start(todo){
   lock?.release().catch(()=>{});busy=false;$('stop').hidden=$('prog').hidden=true;ui();
 }
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
-/* พรีเซตที่เพิ่งเปลี่ยนจากเมนูส่งรูปหน้างาน ให้ใช้ตัวเดียวกันทันที */
-addEventListener('storage',e=>{if(e.key==='live_ps'&&!busy){lut=loadPreset();if(!lut)G.p=false;ui();redraw()}});
-ui();
+ui();webP();
 </script></body></html>
