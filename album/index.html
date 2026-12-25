@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1009 Studio ทำอัลบัม</title>
+<style>
+@font-face{font-family:"Album";font-weight:400;src:url(../offline/fonts/sarabun-thai-400-normal.woff2) format("woff2");unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"Album";font-weight:400;src:url(../offline/fonts/sarabun-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+200E-206F}
+@font-face{font-family:"Album";font-weight:700;src:url(../offline/fonts/sarabun-thai-700-normal.woff2) format("woff2");unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"Album";font-weight:700;src:url(../offline/fonts/sarabun-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+200E-206F}
+:root{--bg:#1d1f21;--panel:#282b2e;--line:#3c4044;--text:#eceae6;--dim:#a5a8aa;--pick:#f2b632;--red:#d93a34}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Album","Sarabun","Noto Sans Thai","Leelawadee UI",Thonburi,sans-serif}
+button,select,input{font:inherit;color:var(--text)}
+button{background:#3a3e42;border:1px solid #50555a;border-radius:6px;padding:7px 14px;cursor:pointer}
+button:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}
+.main{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}.main:hover{background:#ffc94f}
+input[type=text],input[type=number],select{background:#1a1c1e;border:1px solid #50555a;border-radius:6px;padding:7px 10px;width:100%}
+.dim{color:var(--dim);font-size:14px}
+#intro{max-width:640px;margin:0 auto;padding:7vh 16px}
+#intro h1{font-size:28px;margin:0}#intro .sub{color:var(--pick);margin:0 0 18px}
+.src{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 10px}.src button{font-size:19px;padding:12px 22px}
+#drive{background:var(--panel);border-radius:8px;padding:14px 16px;margin-top:14px}
+#drive form{display:flex;gap:8px}#drive form button{white-space:nowrap}
+#dlist{max-height:300px;overflow:auto;margin-top:10px}#dlist button{display:block;width:100%;text-align:left;margin-bottom:6px}
+#app{height:100%;display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#stat{grid-column:1/-1;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+#stat span{flex:1;min-width:220px;font-size:14px}#stat b{color:var(--pick);font-size:14px}progress{width:100%;height:5px;accent-color:var(--pick)}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 16px 30px}
+aside label{display:block;font-size:14px;color:var(--dim);margin-bottom:11px}aside label.ck{display:flex;gap:9px;align-items:center;color:var(--text);font-size:15px}
+.ck input{width:20px;height:20px;accent-color:var(--pick);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+aside .wide{width:100%;margin-bottom:9px}aside hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+summary{cursor:pointer;font-size:14px;margin-bottom:8px}.cam{display:grid;grid-template-columns:1fr 86px;gap:8px;align-items:center;font-size:13px;margin-bottom:7px}
+#book{overflow:auto;padding:20px 20px 60px}
+.open{max-width:1180px;margin:0 auto 26px}.open.solo{max-width:590px}
+.cap{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:7px;min-height:33px}.cap span{color:var(--dim);font-size:14px}
+.cap .pg{display:flex;gap:5px;align-items:center;flex:1}.cap .pg:nth-child(2){justify-content:flex-end}
+.cap button{padding:3px 10px;font-size:14px}
+.sheet{display:flex;box-shadow:0 5px 22px #0008}.sheet canvas{flex:1;min-width:0;width:0;display:block;cursor:pointer;touch-action:pan-y}
+.sheet canvas+canvas{border-left:1px solid #0003}
+#tray{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#141516;border-top:1px solid var(--line);padding:10px 16px 12px}
+#tray header{display:flex;gap:12px;align-items:center;margin-bottom:8px}#tray header span{flex:1;font-size:14px}
+#cands{display:flex;gap:8px;overflow-x:auto;padding:3px}
+#cands button{position:relative;flex:none;height:130px;padding:0;border:3px solid transparent;overflow:hidden;background:#000}#cands img{height:100%;display:block}
+#cands .now{border-color:var(--pick)}#cands i{position:absolute;left:0;right:0;bottom:0;background:#000a;font:12px/20px "Album",sans-serif;text-align:center}
+@media(max-width:820px){#app{display:block;height:auto}aside{border:0}#book{padding:14px 10px 60px}}
+</style>
+</head>
+<body>
+<div id="intro">
+  <h1>1009 Studio</h1><p class="sub">พันเก้า สตูดิโอ · ทำอัลบัม · รุ่น 1</p>
+  <p>เลือกโฟลเดอร์รูปของงาน โปรแกรมเรียงตามเวลาที่ถ่ายตั้งแต่ต้นงานจนจบงาน แล้วจัดลงหน้าให้เป็นเล่ม</p>
+  <div class="src"><button id="local" class="main">เลือกจากเครื่อง / External</button><button id="gd">เลือกจาก Google Drive</button></div>
+  <p id="msg" class="dim">รูปต้นฉบับไม่ถูกแก้ ไม่ถูกลบ และไม่ถูกส่งออกไปไหน</p>
+  <div id="drive" hidden>
+    <form id="dform"><input id="dq" type="text" aria-label="ชื่อโฟลเดอร์หรือลิงก์" placeholder="พิมพ์ชื่อโฟลเดอร์ หรือวางลิงก์โฟลเดอร์"><button>ค้นหา</button></form>
+    <div id="dlist"></div>
+  </div>
+</div>
+<div id="app" hidden>
+  <div id="stat"><span id="status" role="status"></span><b>ทำอัลบัม · รุ่น 1</b><progress id="prog" value="0" max="1"></progress></div>
+  <aside>
+    <label>ชื่อบนปก<input id="title" type="text"></label>
+    <label>บรรทัดรองบนปก<input id="sub" type="text"></label>
+    <label>แบบปก<select id="job"><option value="wed">งานแต่ง</option><option value="ord">งานบวช</option><option value="fun">งานศพ</option><option value="evt">งานอีเวนต์</option><option value="any" selected>สุ่ม (ไม่รวมงานศพ)</option></select></label>
+    <label>ขนาดเล่ม<select id="size"><option value="1">จัตุรัส</option><option value="4:3">4:3</option><option value="16:9">16:9</option></select></label>
+    <div class="two">
+      <label>จำนวนหน้า<input id="pages" type="number" min="2" max="50" value="20"></label>
+      <label>ใช้กี่แบบ<input id="kinds" type="number" min="5" max="20" value="8"></label>
+    </div>
+    <div class="two">
+      <label>รูปต่อหน้า<select id="dense"><option value="0">น้อย</option><option value="1" selected>ปานกลาง</option><option value="2">มาก</option></select></label>
+      <label>สีกระดาษ<select id="paper"><option value="#ffffff">ขาว</option><option value="#f5efe3">ครีม</option><option value="#18191b">ดำ</option></select></label>
+    </div>
+    <label class="ck"><input id="cross" type="checkbox" checked>ให้รูปใหญ่พาดข้ามหน้าคู่ได้</label>
+    <button id="again" class="wide main">สุ่มจัดเล่มใหม่</button>
+    <button id="undo" class="wide" disabled>ย้อนกลับ</button>
+    <hr>
+    <label>ขนาดไฟล์ที่บันทึก<select id="out"><option value="1">ใหญ่ สำหรับส่งพิมพ์</option><option value="0">เล็ก สำหรับลงเฟซ</option></select></label>
+    <button id="saveJ" class="wide">บันทึกเป็นรูปทีละหน้า</button>
+    <button id="saveP" class="wide">บันทึกเป็น PDF ทั้งเล่ม</button>
+    <hr>
+    <details><summary>ปรับเวลาแต่ละกล้อง</summary><p class="dim">ใช้เมื่อนาฬิกากล้องตั้งไม่ตรงกันมาก ใส่เป็นนาที ติดลบได้ ไม่ใช้ก็ปล่อยเป็น 0</p><div id="cams"></div></details>
+    <hr><button id="other" class="wide">เปิดงานอื่น</button>
+  </aside>
+  <div id="book"></div>
+</div>
+<div id="tray" hidden><header><span>กดรูปเพื่อเปลี่ยน เป็นรูปที่ถ่ายช่วงเวลาใกล้กัน · ลากรูปในหน้าเพื่อเลื่อนตำแหน่ง</span><button id="tclose">ปิด</button></header><div id="cands"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const MP_VER='0.10.14';
+const CFG=Object.assign({mp:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`,wasm:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`,
+  model:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},window.CFG_OVERRIDE||{});
+const OUT='อัลบัมทำแล้ว',SKIP=['คัดแล้ว','แต่งแล้ว',OUT],IMG=/\.(jpe?g|png|webp)$/i;
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const status=(t,p)=>{$('status').textContent=t;if(p!=null)$('prog').value=p};
+const _q=[],_c=new MessageChannel();_c.port1.onmessage=()=>_q.shift()?.();
+const tick=()=>new Promise(r=>{_q.push(r);_c.port2.postMessage(0)});   // ไม่ใช้ setTimeout เพราะถูกหน่วงเมื่อสลับแท็บ
+let lock=null;async function awake(on){try{if(on)lock??=await navigator.wakeLock?.request('screen');else{lock?.release();lock=null}}catch{lock=null}}
+let busy=false,run=0,root=null,photos=[],book=null,past=[],det,note='',dirty=false;
+function setBusy(b){busy=b;awake(b);for(const i of['again','saveJ','saveP','other','size','job'])$(i).disabled=b;$('undo').disabled=b||!past.length;$('book').inert=b;$('cams').inert=b}
+
+/* ================= คลังแบบหน้า 200 แบบ =================
+   หน่วย: ความสูงหน้า = 1 ความกว้างหน้า = A ช่องรูป {x,y,w,h,r=เอียง,b=ขอบขาว} */
+const T=[],SP=[];
+{
+  const V=(w,...k)=>({v:1,w,k}),H=(w,...k)=>({v:0,w,k}),o=0,e2=[1,1],e3=[1,1,1];
+  const leaf=(t,x=0,y=0,w=1,h=1)=>{if(!t)return[[x,y,x+w,y+h]];const s=t.w.reduce((a,b)=>a+b);let p=0;return t.w.flatMap((q,i)=>{const f=q/s,r=t.v?leaf(t.k[i],x+p*w,y,f*w,h):leaf(t.k[i],x,y+p*h,w,f*h);p+=f;return r})};
+  const base=[];
+  for(const D of[V,H])for(const w of[[1,1],[3,2],[2,3],[2,1],[1,2]])base.push(D(w,o,o));                                    // 2 รูป
+  for(const[D,E]of[[V,H],[H,V]])for(const r of[1.5,2]){base.push(D([r,1],o,E(e2,o,o)),D([1,r],E(e2,o,o),o))}                 // 3 รูป
+  base.push(V(e3,o,o,o),V([1,2,1],o,o,o),H(e3,o,o,o));
+  base.push(V(e2,H(e2,o,o),H(e2,o,o)));                                                                                       // 4 รูป
+  for(const[D,E]of[[V,H],[H,V]])base.push(D([2,1],o,E(e3,o,o,o)),D([1,2],E(e3,o,o,o),o),D(e2,E([2,1],o,o),E([1,2],o,o)),D(e2,E([1,2],o,o),E([2,1],o,o)));
+  base.push(V([1,1,1,1],o,o,o,o),V([1,1.4,1],o,H(e2,o,o),o),V([1.4,1,1.4],o,H(e2,o,o),o));
+  for(const[D,E]of[[V,H],[H,V]])base.push(D(e2,E(e2,o,o),E(e3,o,o,o)),D(e2,E(e3,o,o,o),E(e2,o,o)),D([1.4,1],o,E(e2,(D===V?V:H)(e2,o,o),(D===V?V:H)(e2,o,o))),D([1,1.4],E(e2,(D===V?V:H)(e2,o,o),(D===V?V:H)(e2,o,o)),o));   // 5 รูป
+  base.push(V([1,1.9,1],H(e2,o,o),o,H(e2,o,o)),H([1,1.6,1],V(e2,o,o),o,V(e2,o,o)));
+  const look={edge:[0,.012],frame:[.05,.02],air:[.125,.024],fade:[.09,.022]};
+  base.forEach((t,i)=>{const R=leaf(t);for(const k in look){const[m,g]=look[k];T.push({id:`s${i}-${k}`,n:R.length,fade:k==='fade',at:A=>{const w=A-2*m,h=1-2*m;return R.map(([a,b,c,d])=>{
+    const x=m+a*w+(a>.001?g/2:0),y=m+b*h+(b>.001?g/2:0);return{x,y,w:m+c*w-(c<.999?g/2:0)-x,h:m+d*h-(d<.999?g/2:0)-y,b:k==='fade'?.007:0}})}})}});
+  /* กล่องสัดส่วน a อยู่กลางที่ (cx,cy) ไม่เกินกรอบ mw,mh */
+  const fit=(cx,cy,mw,mh,a,b=0,r=0)=>{const w=Math.min(mw,mh*a),h=w/a;return{x:cx-w/2,y:cy-h/2,w,h,b,r}};
+  const one=(id,at,fade)=>T.push({id:'o-'+id,n:1,at,fade});
+  one('full',A=>[{x:0,y:0,w:A,h:1}]);one('frame',A=>[{x:.05,y:.05,w:A-.1,h:.9}]);
+  one('land',A=>[fit(A/2,.5,A-.2,.8,1.5)]);one('band',A=>[{x:0,y:.5-Math.min(.36,A/3.6),w:A,h:Math.min(.72,A/1.8)}]);
+  one('port',A=>[fit(A/2,.5,A-.2,.84,2/3)]);one('left',A=>[{x:0,y:0,w:A*.62,h:1}]);one('right',A=>[{x:A*.38,y:0,w:A*.62,h:1}]);
+  one('fade',A=>[fit(A/2,.5,A-.24,.78,1.5,.01)],true);
+  /* ภาพใหญ่เต็มหน้า มีภาพเล็กขอบขาวซ้อน */
+  const over=(id,f)=>T.push({id:'v-'+id,n:f(1).length+1,at:A=>[{x:0,y:0,w:A,h:1},...f(A)]});
+  const m=.045,B=.008;
+  for(const[i,rx,by]of[[0,1,1],[1,0,1],[2,1,0],[3,0,0]])over('c'+i,A=>{const h=.3,w=.45*Math.min(1,A/1.1);return[{x:rx?A-m-w:m,y:by?1-m-h:m,w,h:w/1.5,b:B}].map(s=>({...s,y:by?1-m-s.h:m}))});
+  const strip=(A,n,side)=>{const g=.03;if(side==='b'||side==='t'){const w=Math.min(.4,(A-2*m-g*(n-1))/n),h=w/1.5,x0=(A-w*n-g*(n-1))/2;return Array.from({length:n},(_,i)=>({x:x0+i*(w+g),y:side==='b'?1-m-h:m,w,h,b:B}))}
+    const h=Math.min(.26,(1-2*m-g*(n-1))/n),w=h*1.5,y0=(1-h*n-g*(n-1))/2;return Array.from({length:n},(_,i)=>({x:side==='r'?A-m-w:m,y:y0+i*(h+g),w,h,b:B}))};
+  for(const s of'brlt'){over('2'+s,A=>strip(A,2,s));over('3'+s,A=>strip(A,3,s))}
+  over('4b',A=>strip(A,4,'b'));over('4r',A=>strip(A,4,'r').map(q=>({...q,x:q.x+(q.w-q.h*1.5)})));
+  /* ภาพวางซ้อนเอียงเล็กน้อย */
+  const pile=(id,L)=>T.push({id:'p-'+id,n:L.length,at:A=>L.map(([x,y,s,a,r])=>fit(x*A,y,s*A,s*1.25,a,.012,r))});
+  pile('2a',[[.36,.34,.58,1.5,-.035],[.64,.68,.58,1.5,.03]]);pile('2b',[[.31,.45,.48,.72,-.03],[.69,.55,.48,.72,.03]]);
+  pile('3a',[[.32,.28,.5,1.5,-.04],[.68,.5,.5,1.5,.03],[.34,.74,.5,1.5,.02]]);pile('3b',[[.24,.42,.38,.72,-.04],[.5,.58,.38,.72,.015],[.76,.42,.38,.72,.04]]);
+  pile('4',[[.29,.29,.46,1.4,-.035],[.71,.31,.46,1.4,.03],[.29,.71,.46,1.4,.03],[.71,.7,.46,1.4,-.03]]);
+  pile('5',[[.26,.25,.42,1.4,-.04],[.74,.25,.42,1.4,.035],[.26,.76,.42,1.4,.035],[.74,.76,.42,1.4,-.04],[.5,.5,.46,1.4,.01]]);
+  /* แบบพาดหน้าคู่ ช่องแรกข้ามรอยพับ */
+  SP.push({id:'x-full',n:1,at:A=>[{x:0,y:0,w:2*A,h:1}]},{id:'x-band',n:1,at:A=>[{x:.07,y:.12,w:2*A-.14,h:.76}]});
+  for(const l of[1,0]){const F=(A,S)=>l?S:S.map(s=>({...s,x:2*A-s.x-s.w}));
+    SP.push({id:'x-1'+l,n:2,at:A=>F(A,[{x:0,y:0,w:1.36*A,h:1},{x:1.36*A+.04,y:.05,w:.64*A-.09,h:.9}])},
+      {id:'x-2'+l,n:3,at:A=>F(A,[{x:0,y:0,w:1.4*A,h:1},{x:1.4*A+.03,y:.05,w:.6*A-.08,h:.435},{x:1.4*A+.03,y:.515,w:.6*A-.08,h:.435}])})}
+}
+const byId=new Map([...T,...SP].map(t=>[t.id,t]));
+const asp=()=>({'1':1,'4:3':4/3,'16:9':16/9})[$('size').value];
+
+/* ================= อ่านรูป ================= */
+/* เวลาที่กดชัตเตอร์กับรุ่นและเลขเครื่องของกล้อง จากข้อมูลในไฟล์ JPG */
+function exif(buf){
+  const out={};
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return out;let o=2;
+    while(o<v.byteLength-12){
+      const mk=v.getUint16(o),len=v.getUint16(o+2);
+      if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+        const find=(ifd,tag)=>{const n=u16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(u16(e)===tag)return e}};
+        const str=e=>{if(!e)return'';const n=u32(e+4),p=n>4?t+u32(e+8):e+8;let s='';for(let i=0;i<n;i++){const c=v.getUint8(p+i);if(!c)break;s+=String.fromCharCode(c)}return s.trim()};
+        const i0=t+u32(t+4);out.cam=str(find(i0,0x0110));
+        const ptr=find(i0,0x8769);if(!ptr)return out;const ifd=t+u32(ptr+8);
+        try{const sn=str(find(ifd,0xA431));if(sn)out.cam=(out.cam||'กล้อง')+' #'+sn.slice(-4)}catch{}
+        const d=str(find(ifd,0x9003)),sub=str(find(ifd,0x9291));out.time=stampMs(d,sub);return out;
+      }
+      if((mk&0xFF00)!==0xFF00||mk===0xFFDA)return out;o+=2+len;
+    }
+  }catch{}
+  return out;
+}
+function stampMs(d,sub){const m=(d||'').match(/\d+/g)?.map(Number);if(!m||m.length<6||!m[0])return null;const r=new Date(m[0],m[1]-1,m[2],m[3],m[4],m[5]).getTime()+(/^\d+$/.test(sub)?+('0.'+sub)*1000:0);return r>0?r:null}
+function canvas(w,h){const c=new OffscreenCanvas(w,h);return[c,c.getContext('2d',{willReadFrequently:true})]}
+async function analyse(f){
+  let blob,x={time:f.time,cam:f.cam},mod=f.mod;
+  if(f.h){const file=await f.h.getFile();mod=file.lastModified;x=exif(await file.slice(0,262144).arrayBuffer());blob=file}else blob=await gthumb(f);
+  const bm=await createImageBitmap(blob),s=Math.min(1,1400/Math.max(bm.width,bm.height)),W=Math.round(bm.width*s),H=Math.round(bm.height*s);
+  const[c,g]=canvas(W,H);g.imageSmoothingQuality='high';g.drawImage(bm,0,0,W,H);const w=bm.width,h=bm.height;bm.close();
+  const sharp=sharpness(g.getImageData(0,0,W,H).data,W,H);
+  const[,sx]=canvas(16,16);sx.imageSmoothingQuality='high';sx.drawImage(c,0,0,16,16);
+  const th=await c.convertToBlob({type:'image/jpeg',quality:.84});
+  return{...f,shot:x.time??mod??0,exif:x.time!=null,cam:x.cam||'ไม่ทราบรุ่นกล้อง',ar:w/h,sharp,feat:feature(sx.getImageData(0,0,16,16).data),th,url:URL.createObjectURL(th)};
+}
+function feature(d){const v=new Float32Array(768);for(let c=0;c<3;c++){let m=0;for(let i=0;i<256;i++)m+=d[i*4+c];m/=256;for(let i=0;i<256;i++)v[c*256+i]=d[i*4+c]-m}let n=0;for(const a of v)n+=a*a;n=Math.sqrt(n)||1;return v.map(a=>a/n)}
+const sim=(a,b)=>{let s=0;for(let i=0;i<768;i++)s+=a[i]*b[i];return s};
+function sharpness(d,W,H){
+  const g=new Float32Array(W*H);for(let i=0;i<g.length;i++)g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  const N=12,tw=Math.floor(W/N),th=Math.floor(H/N),r=[];
+  for(let ty=0;ty<N;ty++)for(let tx=0;tx<N;tx++){let s=0,s2=0,n=0;
+    for(let y=Math.max(1,ty*th);y<Math.min(H-1,(ty+1)*th);y++)for(let x=Math.max(1,tx*tw);x<Math.min(W-1,(tx+1)*tw);x++){const i=y*W+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];s+=l;s2+=l*l;n++}
+    r.push(n?s2/n-(s/n)**2:0)}
+  r.sort((a,b)=>b-a);return r.slice(0,10).reduce((a,b)=>a+b)/10;
+}
+async function walk(dir,path,out,all){
+  for await(const[name,h]of dir.entries()){if(name.startsWith('.'))continue;
+    if(h.kind==='directory'){if(!name.startsWith(OUT)&&(all||!SKIP.some(s=>name.startsWith(s))))await walk(h,path+name+'/',out,all)}
+    else if(IMG.test(name))out.push({name,h,path:path+name})}
+}
+async function openDir(h){
+  begin(h.name);const my=run;root=h;
+  try{let list=[];await walk(h,'',list);if(!list.length)await walk(h,'',list,true);if(my===run)await load(list,my)}
+  catch(e){console.error(e);if(my===run){status('เปิดโฟลเดอร์ไม่ได้: '+e.message,0);setBusy(false)}}
+}
+function begin(name){
+  run++;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];book=null;past=[];note='';dirty=false;root=null;closeTray();$('book').textContent='';
+  $('intro').hidden=true;$('app').hidden=false;$('title').value=name.replace(/^(คัดแล้ว|แต่งแล้ว|ครอปแล้ว).*$/,'').trim();$('sub').value='';const jb=/แต่ง|วิวาห์|หมั้น|มงคลสมรส/.test(name)?'wed':/บวช|อุปสมบท/.test(name)?'ord':/ศพ|ฌาปนกิจ/.test(name)?'fun':'';if(jb&&!/^แต่งแล้ว/.test(name))$('job').value=jb;setBusy(true);status('กำลังอ่านรายชื่อไฟล์…',0);
+}
+async function load(list,my){
+  if(!list.length){status('ไม่พบรูป JPG, PNG หรือ WebP ในโฟลเดอร์นี้',0);setBusy(false);return}
+  let next=0,done=0,bad=0;const good=[],t0=performance.now();
+  await Promise.all(Array.from({length:4},async()=>{while(next<list.length&&my===run){const f=list[next++];
+    try{good.push(await analyse(f))}catch(e){console.error(f.name,e);bad++}done++;
+    if(my===run)status(`กำลังอ่านรูป ${done}/${list.length}`+(done>8?` เหลือราว ${Math.max(1,Math.ceil((performance.now()-t0)/done*(list.length-done)/60000))} นาที`:''),done/list.length);await tick()}}));
+  if(my!==run)return;
+  if(!good.length){status('อ่านรูปในโฟลเดอร์นี้ไม่ได้',0);setBusy(false);return}
+  photos=good;const no=good.filter(p=>!p.exif).length;
+  note=(bad?` · อ่านไม่ได้ ${bad} รูป`:'')+(no?` · ${no} รูปไม่มีเวลาถ่ายในไฟล์ ใช้เวลาของไฟล์แทน`:'');
+  cams();order();
+  if(!$('sub').value)$('sub').value=new Date(photos[0].time).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+  await make();
+}
+/* เรียงด้วยเวลาที่ถ่ายอย่างเดียว ไม่ดูชื่อไฟล์ */
+const shift=new Map();
+function order(){for(const p of photos)p.time=p.shot+(shift.get(p.cam)||0)*60000;photos.sort((a,b)=>a.time-b.time);photos.forEach((p,i)=>p.i=i)}
+function cams(){
+  shift.clear();const n=new Map();for(const p of photos)n.set(p.cam,(n.get(p.cam)||0)+1);$('cams').textContent='';
+  for(const[c,k]of n){const d=el('label',null,'cam'),i=el('input');i.type='number';i.value=0;i.step=1;d.append(el('span',`${c} (${k} รูป)`),i);i.onchange=async()=>{shift.set(c,+i.value||0);order();await make()};$('cams').append(d)}
+}
+
+/* ================= หาหน้าคนและตาหลับ ================= */
+async function detector(){
+  if(det!==undefined)return det;
+  try{status('กำลังโหลดตัวดูหน้าคน…');const{FilesetResolver,FaceLandmarker}=await import(CFG.mp),fs=await FilesetResolver.forVisionTasks(CFG.wasm);
+    const mk=d=>FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:CFG.model,delegate:d},runningMode:'IMAGE',numFaces:10,outputFaceBlendshapes:true});
+    try{det=await mk('GPU')}catch{det=await mk('CPU')}
+  }catch(e){console.error(e);det=null;setTimeout(()=>{if(det===null)det=undefined},30000)}
+  return det;
+}
+async function faces(p){
+  if(p.faces)return;const d=await detector();if(!d)return;
+  const bm=await createImageBitmap(p.th),W=bm.width,H=bm.height,a=[[0,0,W,H]],w=W*.5,h=H*.6,out=[];for(const y of[0,H-h])for(const x of[0,W-w])a.push([x,y,w,h]);
+  a.forEach(([x,y,w,h],k)=>{const[c,g]=canvas(Math.round(w),Math.round(h));g.drawImage(bm,x,y,w,h,0,0,c.width,c.height);const r=d.detect(c);
+    r.faceLandmarks.forEach((L,i)=>{let x0=1,x1=0,y0=1,y1=0;for(const q of L){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}
+      if((x1-x0)*c.width<22||k&&(x0<.01||x1>.99||y0<.01||y1>.99))return;
+      const b=Object.fromEntries(r.faceBlendshapes[i].categories.map(q=>[q.categoryName,q.score])),f={x:(x+(x0+x1)/2*w)/W,y:(y+(y0+y1)/2*h)/H,w:(x1-x0)*w/W,h:(y1-y0)*h/H*1.25,blink:(x1-x0)*c.width<45?0:Math.min(b.eyeBlinkLeft,b.eyeBlinkRight)};
+      const same=out.find(q=>Math.hypot((q.x-f.x)*W,(q.y-f.y)*H)<.5*H*Math.max(q.h,f.h));if(same)same.blink=Math.max(same.blink,f.blink);else out.push(f)})});
+  bm.close();p.faces=out;p.eye=out.reduce((m,f)=>Math.max(m,f.blink),0);
+}
+
+/* ================= เลือกรูปและจัดหน้า ================= */
+const rnd=n=>Math.floor(Math.random()*n),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const good=p=>Math.log(p.sharp+1)-(p.eye>.45?2:0)+(p.faces?.length?.3:0);
+function groups(){const out=[];for(const p of photos){const g=out.at(-1),ok=g&&g.slice(-3).some(q=>{const dt=Math.abs(p.time-q.time)/1000;return sim(p.feat,q.feat)>(dt<=3?.5:dt<=60?.75:.9)});ok?g.push(p):out.push([p])}return out}
+/* แบ่งงานเป็นช่วงเท่าจำนวนรูปที่ต้องใช้ ตั้งแต่ต้นงานถึงจบงาน แล้วเลือกช่วงละรูป */
+function buckets(N){
+  const G=groups(),cut=(a,n)=>Array.from({length:n},(_,i)=>a.slice(Math.floor(i*a.length/n),Math.floor((i+1)*a.length/n)));
+  if(G.length>=N)return cut(G,N).map(b=>b.flat());
+  const k=G.map(()=>1);for(let left=N-G.length;left>0;left--){let b=-1;G.forEach((g,i)=>{if(k[i]<g.length&&(b<0||g.length/k[i]>G[b].length/k[b]))b=i});k[b]++}
+  return G.flatMap((g,i)=>cut(g,k[i]));
+}
+async function choose(N,my){
+  const B=buckets(N).map(b=>b.map(p=>[p,Math.log(p.sharp+1)+Math.random()*1.2]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(q=>q[0])),need=[...new Set(B.flat())].filter(p=>!p.faces);
+  let i=0;for(const p of need){if(my!==run)return null;try{await faces(p)}catch(e){console.error(e)}if(det===null)break;status(`กำลังดูหน้าคนและตาหลับ ${++i}/${need.length}`,i/need.length);await tick()}
+  return B.map(b=>b.reduce((a,p)=>good(p)+Math.random()*.5>good(a)+.25?p:a));
+}
+/* ส่วนของรูปที่จะโชว์ในช่องสัดส่วน a: เก็บหน้าคนไว้ก่อน */
+function crop(p,a,fo){
+  const w=Math.min(1,a/p.ar),h=Math.min(1,p.ar/a);let x=.5,y=.44;
+  if(fo){x=fo.x;y=fo.y}else if(p.faces?.length){const F=p.faces;x=(Math.min(...F.map(f=>f.x-f.w/2))+Math.max(...F.map(f=>f.x+f.w/2)))/2;const t=Math.min(...F.map(f=>f.y-f.h/2)),b=Math.max(...F.map(f=>f.y+f.h/2));y=b-t>h*.7?(t+b)/2:(t+b)/2+h*.1}
+  return{x:Math.max(0,Math.min(1-w,x-w/2)),y:Math.max(0,Math.min(1-h,y-h/2)),w,h};
+}
+/* รูปนี้เหมาะกับช่องนี้แค่ไหน ยิ่งน้อยยิ่งเหมาะ */
+function cost(p,s,k,S,A,span,rank){
+  const c=crop(p,s.w/s.h),lost=1-c.w*c.h,area=s.w*s.h,big=Math.max(...S.map(q=>q.w*q.h));let z=lost*.6+lost*lost*3,hurt=0;
+  for(const f of p.faces||[]){
+    const l=f.x-f.w/2,r=f.x+f.w/2,t=f.y-f.h/2,b=f.y+f.h/2,ix=Math.max(0,Math.min(r,c.x+c.w)-Math.max(l,c.x)),iy=Math.max(0,Math.min(b,c.y+c.h)-Math.max(t,c.y));
+    if(ix*iy<f.w*f.h*.85)hurt+=.8;
+    const X=s.x+(f.x-c.x)/c.w*s.w,Y=s.y+(f.y-c.y)/c.h*s.h,hw=f.w/c.w*s.w/2,hh=f.h/c.h*s.h/2;
+    for(let j=k+1;j<S.length;j++){const q=S[j];if(X+hw>q.x&&X-hw<q.x+q.w&&Y+hh>q.y&&Y-hh<q.y+q.h){hurt+=.8;break}}
+    if(span===2&&Math.abs(X-A)<hw+.02)hurt+=1.5;
+  }
+  z+=Math.min(3,hurt)+area/big*rank*.45;if((p.faces?.length||0)>4&&area<.16*A)z+=.5;
+  return z;
+}
+const perms=n=>{const r=[];const go=(a,l)=>{if(!l.length)r.push(a);l.forEach((x,i)=>go([...a,x],[...l.slice(0,i),...l.slice(i+1)]))};go([],[...Array(n).keys()]);return r},PM=[0,1,2,3,4,5].map(perms);
+/* ลองวางรูปทุกแบบในเทมเพลต คืนแบบที่เข้าที่สุด */
+function place(t,ph,A,span=1){
+  const S=t.at(A),n=ph.length,rk=[...ph].sort((a,b)=>good(b)-good(a)),M=ph.map(p=>S.map((s,k)=>cost(p,s,k,S,A,span,n>1?rk.indexOf(p)/(n-1):0)));
+  let best=1e9,perm;for(const q of PM[n]){let z=0;for(let k=0;k<n;k++){z+=M[q[k]][k];for(let j=0;j<k;j++)if(q[j]>q[k])z+=.05}if(z<best){best=z;perm=q}}
+  return{z:best/n,ph:perm.map(i=>ph[i])};
+}
+const DENS=[[0,.45,.35,.2,0,0],[0,.2,.25,.3,.15,.1],[0,0,.15,.3,.3,.25]];
+const draw1=w=>{let r=Math.random()*w.reduce((a,b)=>a+b);for(let i=0;i<w.length;i++)if((r-=w[i])<0)return i;return w.length-1};
+async function make(){
+  const my=run,A=asp();setBusy(true);closeTray();
+  try{
+    let P=Math.max(2,Math.min(50,Math.round(+$('pages').value)||20)),K=Math.max(5,Math.min(20,Math.round(+$('kinds').value)||8)),less='';
+    if(photos.length<P){P=photos.length;less=` · รูปมีน้อยกว่าหน้า จึงทำได้ ${P} หน้า`}
+    $('pages').value=Math.max(2,P);$('kinds').value=K;
+    /* วางแผนก่อนว่าหน้าไหนใช้กี่รูป และคู่ไหนให้รูปพาดข้าม */
+    const plan=[],W=DENS[+$('dense').value],pairs=Math.floor(P/2),want=$('cross').checked&&pairs>1?Math.max(1,Math.round(pairs*.22)):0,X=new Set(mix([...Array(pairs).keys()]).slice(0,want));
+    for(let i=0;i<P;){if(i%2===0&&X.has(i/2)){plan.push({span:2,n:Math.random()<.5?2:3});i+=2}else{plan.push({span:1,n:draw1(W)});i++}}
+    let sum=plan.reduce((a,u)=>a+u.n,0);while(sum>photos.length){const u=plan.filter(u=>u.n>u.span).sort((a,b)=>b.n-a.n)[0];if(!u)break;u.n--;sum--}
+    const picks=await choose(sum,my);if(!picks||my!==run)return;status('กำลังจัดหน้า…',1);await tick();
+    let at=0;const units=[];
+    for(const u of plan){const ph=picks.slice(at,at+=u.n);
+      if(u.span===2){const c=[];for(const t of SP){if(t.n===ph.length)c.push({t,...place(t,ph,A,2)});if(t.n===1)for(const p of ph)c.push({t,...place(t,[p],A,2)})}
+        c.forEach(q=>q.r=q.z+Math.random()*.3);c.sort((a,b)=>a.r-b.r);
+        if(c[0].z<1.35)units.push({span:2,t:c[0].t.id,ph:c[0].ph});else units.push({span:1,ph:ph.slice(0,1)},{span:1,ph:ph.slice(1)})}
+      else units.push({span:1,ph})}
+    /* สุ่มชุดแบบหลายชุด เก็บชุดที่เข้ากับรูปที่สุด */
+    const memo=new Map(),fit=(u,i,t)=>{const k=i+t.id;let v=memo.get(k);if(!v)memo.set(k,v=place(t,u.ph,A));return v},kinds=[...new Set(units.filter(u=>!u.t).map(u=>u.ph.length))];
+    let win=null;
+    for(let r=0;r<12&&kinds.length;r++){
+      const pool=kinds.map(n=>mix(T.filter(t=>t.n===n))[0]);for(const t of mix(T.filter(t=>kinds.includes(t.n)))){if(pool.length>=K)break;if(!pool.includes(t))pool.push(t)}
+      let z=0,last='';const got=units.map((u,i)=>{if(u.t){last='';return null}let b=null;for(const t of pool)if(t.n===u.ph.length){const v=fit(u,i,t),q=v.z+Math.random()*.25+(t.id===last?.6:0);if(!b||q<b.q)b={q,t,v}}z+=b.q;last=b.t.id;return b});
+      if(!win||z<win.z)win={z,got};await tick();if(my!==run)return;
+    }
+    units.forEach((u,i)=>{const g=win?.got[i];if(g){u.t=g.t.id;u.ph=g.v.ph}});
+    const cv=[...photos].filter(p=>p.faces).sort((a,b)=>coverFit(b)-coverFit(a)),pool=cv.length?cv.slice(0,4):[picks[0]],front=pool[rnd(pool.length)];
+    push();book={units,cover:newCover(front),back:{ph:picks.at(-1)}};show();
+    const n=new Set(units.flatMap(u=>u.ph)).size,nf=det===null?' · โหลดตัวดูหน้าคนไม่ได้ จึงจัดโดยไม่ดูหน้าคน':'';
+    status(`จัดเสร็จ ${P} หน้า ไม่รวมปก ใช้ ${n} จาก ${photos.length} รูป เรียงตามเวลาถ่าย`+less+note+nf,1);
+  }catch(e){console.error(e);status('จัดเล่มไม่สำเร็จ: '+e.message)}
+  finally{if(my===run)setBusy(false)}
+}
+const coverFit=p=>good(p)+(p.ar>1?.6:0)+(p.faces.length>=1&&p.faces.length<=4?1:0);
+const snap=b=>({units:b.units.map(u=>({...u,ph:[...u.ph],fo:u.fo&&[...u.fo]})),cover:{...b.cover},back:{...b.back},size:$('size').value});
+function push(){if(book){past.push(snap(book));if(past.length>30)past.shift();$('undo').disabled=busy;dirty=true}}
+
+/* ================= วาดหน้า ================= */
+const logo=new Image();logo.src='../logo/logo.webp';
+function slotDraw(g,bm,p,s,fo,H){
+  const c=crop(p,s.w/s.h,fo),w=s.w*H,h=s.h*H;g.save();g.translate((s.x+s.w/2)*H,(s.y+s.h/2)*H);if(s.r)g.rotate(s.r);
+  if(s.b){const b=s.b*H;g.save();g.shadowColor='#0006';g.shadowBlur=.02*H;g.shadowOffsetY=.005*H;g.fillStyle='#fff';g.fillRect(-w/2-b,-h/2-b,w+2*b,h+2*b);g.restore()}
+  if(bm)g.drawImage(bm,c.x*bm.width,c.y*bm.height,c.w*bm.width,c.h*bm.height,-w/2,-h/2,w,h);else{g.fillStyle='#888';g.fillRect(-w/2,-h/2,w,h)}
+  g.restore();
+}
+function text(g,s,x,y,px,bold,max){do{g.font=`${bold?700:400} ${px}px Album,sans-serif`;if(g.measureText(s).width<=max)break;px*=.94}while(px>6);g.fillText(s,x,y);return px}
+/* รายการหน้า: ปกหน้า หน้าใน ปกหลัง */
+function list(){const L=[{k:'cover'}];for(const u of book.units)for(let s=0;s<u.span;s++)L.push({k:'in',u,s});L.push({k:'back'});L.forEach((q,i)=>q.no=i);return L}
+/* ปก 4 ประเภทงาน ประเภทละ 5 แบบ */
+const TH={wed:{bg:'#fbf3f0',ink:'#6a4545',ac:'#c99a8c'},ord:{bg:'#fbf2da',ink:'#5b3d10',ac:'#c2902a'},fun:{bg:'#e9e9e7',ink:'#2b2b2b',ac:'#8b8b8b',gray:1},evt:{bg:'#17243b',ink:'#ffffff',ac:'#f2b632'}};
+const coverSlot=(st,A)=>[{x:0,y:0,w:A,h:1},{x:0,y:0,w:A,h:.74},{x:A*.14,y:.11,w:A*.72,h:.57},{x:A*.42,y:0,w:A*.58,h:1},{x:0,y:0,w:A,h:1}][st];
+const newCover=ph=>{const j=$('job').value;return{ph,st:rnd(5),th:j==='any'?['wed','ord','evt'][rnd(3)]:j}};
+/* ชื่อบนปก ยาวเกินบรรทัดก็ตัดเป็นสองบรรทัดที่ช่องว่าง */
+function titles(g,A,H,cx,cy,max,T){
+  const t=$('title').value.trim(),u=$('sub').value.trim(),px=H*.07;let L=t?[t]:[];g.textAlign='center';g.textBaseline='alphabetic';g.font=`700 ${px}px Album,sans-serif`;
+  if(t.includes(' ')&&g.measureText(t).width>max){const w=t.split(/\s+/);let b=1e9;for(let i=1;i<w.length;i++){const q=[w.slice(0,i).join(' '),w.slice(i).join(' ')],m=Math.max(...q.map(x=>g.measureText(x).width));if(m<b){b=m;L=q}}}
+  let y=cy*H-(L.length-1)*H*.042;g.fillStyle=T.ink;for(const x of L){text(g,x,cx*H,y,px,1,max);y+=H*.084}
+  y-=H*.045;g.fillStyle=T.ac;g.fillRect(cx*H-H*.05,y,H*.1,Math.max(1,H*.0028));if(u){g.fillStyle=T.ink;text(g,u,cx*H,y+H*.048,H*.032,0,max)}
+}
+async function paint(cv,q,get){
+  const g=cv.getContext('2d'),W=cv.width,H=cv.height,A=W/H,paper=$('paper').value;g.imageSmoothingQuality='high';
+  const want=q.k==='cover'?[book.cover.ph]:q.k==='back'?[book.back.ph]:q.u.ph,bms=await Promise.all(want.map(get));
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=paper;g.fillRect(0,0,W,H);
+  if(q.k==='cover'){
+    const c=book.cover,T=TH[c.th],s=coverSlot(c.st,A);g.fillStyle=T.bg;g.fillRect(0,0,W,H);if(T.gray)g.filter='grayscale(1)';slotDraw(g,bms[0],c.ph,s,c.fo,H);g.filter='none';
+    const line=(x,y,w,h)=>{g.strokeStyle=T.ac;g.lineWidth=H*.003;g.strokeRect(x*H,y*H,w*H,h*H)};
+    if(c.st===0){const G=g.createLinearGradient(0,H*.5,0,H);G.addColorStop(0,'#0000');G.addColorStop(1,'#000d');g.fillStyle=G;g.fillRect(0,H*.5,W,H*.5);titles(g,A,H,A/2,.87,W*.88,{ink:'#fff',ac:T.gray?'#ccc':T.ac})}
+    else if(c.st===1){g.fillStyle=T.ac;g.fillRect(0,H*.74,W,H*.007);titles(g,A,H,A/2,.865,W*.88,T)}
+    else if(c.st===2){line(.035,.035,A-.07,.93);line(s.x-.015,s.y-.015,s.w+.03,s.h+.03);titles(g,A,H,A/2,.82,W*.8,T)}
+    else if(c.st===3){line(.03,.04,A*.42-.06,.92);titles(g,A,H,A*.21,.49,W*.42-H*.11,T)}
+    else{const w=A*.74,x=A*.13;g.fillStyle=T.bg;g.globalAlpha=.94;g.fillRect(x*H,H*.7,w*H,H*.23);g.globalAlpha=1;line(x+.012,.712,w-.024,.206);titles(g,A,H,A/2,.815,w*H*.9,T)}
+  }else if(q.k==='back'){
+    const T=TH[book.cover.th],s={x:A/2-.21,y:.24,w:.42,h:.28};g.fillStyle=T.bg;g.fillRect(0,0,W,H);if(T.gray)g.filter='grayscale(1)';slotDraw(g,bms[0],book.back.ph,s,book.back.fo,H);g.filter='none';
+    if(logo.naturalWidth){const h=H*.13,w=h*logo.naturalWidth/logo.naturalHeight;g.drawImage(logo,W/2-w/2,H*.66,w,h)}
+    g.fillStyle=T.ink;g.textAlign='center';text(g,'1009 Studio',W/2,H*.855,H*.032,1,W*.8);text(g,'พันเก้า สตูดิโอ',W/2,H*.9,H*.027,0,W*.8);
+  }else{
+    const t=byId.get(q.u.t);g.translate(-q.s*W,0);
+    if(t.fade){slotDraw(g,bms[0],q.u.ph[0],{x:0,y:0,w:A,h:1},null,H);g.globalAlpha=.8;g.fillStyle=paper;g.fillRect(0,0,W,H);g.globalAlpha=1}
+    t.at(A).forEach((s,k)=>slotDraw(g,bms[k],q.u.ph[k],s,q.u.fo?.[k],H));
+  }
+  bms.forEach(b=>b?.close?.());
+}
+const small=p=>createImageBitmap(p.th);
+let io;
+function show(){
+  const keep=$('book').scrollTop;io?.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);redraw(e.target)}}),{root:null,rootMargin:'900px'});
+  const L=list(),box=$('book'),A=asp();box.textContent='';
+  const sheet=(qs,solo)=>{const d=el('div',null,'open'+(solo?' solo':'')),cap=el('div',null,'cap'),sh=el('div',null,'sheet');
+    qs.forEach(q=>{if(q.s!==1||q.u.span===1)cap.append(tools(q));const c=el('canvas');c.width=Math.round(A>=1.5?1100:900);c.height=Math.round(c.width/A);c.style.aspectRatio=A;c.q=q;hook(c);sh.append(c);io.observe(c)});d.append(cap,sh);box.append(d)};
+  sheet([L[0]],1);const I=L.slice(1,-1);for(let i=0;i<I.length;i+=2)sheet(I.slice(i,i+2),i+1>=I.length);sheet([L.at(-1)],1);box.scrollTop=keep;
+}
+async function redraw(c){const n=c.job=(c.job||0)+1;const t=new OffscreenCanvas(c.width,c.height);try{await document.fonts.load('700 20px Album','กa');await document.fonts.load('400 20px Album','กa');await paint(t,c.q,small);if(c.job===n)c.getContext('2d').drawImage(t,0,0)}catch(e){console.error(e)}}
+const cvs=f=>[...document.querySelectorAll('.sheet canvas')].filter(c=>f(c.q)),fresh=f=>cvs(f).forEach(redraw);
+function tools(q){
+  const d=el('div',null,'pg'),b=(t,f)=>{const x=el('button',t);x.onclick=()=>{push();f();closeTray();show()};d.append(x);return x};
+  d.append(el('span',q.k==='cover'?'ปกหน้า':q.k==='back'?'ปกหลัง':q.u.span===2?`หน้า ${q.no}-${q.no+1} พาดคู่`:`หน้า ${q.no}`));
+  if(q.k==='back')return d;
+  b('เปลี่ยนแบบ',()=>{if(q.k==='cover'){book.cover.st=(book.cover.st+1)%5;delete book.cover.fo}else relay(q.u)});
+  if(q.k==='in'){const u=q.u,max=u.span===2?3:5;
+    b('+ รูป',()=>{const p=spare(u);if(p){u.ph.push(p);relay(u)}}).disabled=u.ph.length>=max||!spare(u);
+    b('− รูป',()=>{const w=u.ph.reduce((a,p)=>good(p)<good(a)?p:a);u.ph=u.ph.filter(p=>p!==w);relay(u)}).disabled=u.ph.length<2}
+  return d;
+}
+/* เลือกแบบใหม่ให้หน้านี้ จากแบบที่เข้ากับรูปที่สุดในคลังทั้งหมด */
+function relay(u,same){
+  const ph=[...u.ph].sort((a,b)=>a.i-b.i),A=asp(),L=(u.span===2?SP:T).filter(t=>t.n===ph.length&&(same||t.id!==u.t)).map(t=>({t,...place(t,ph,A,u.span)})).sort((a,b)=>a.z-b.z);
+  const g=L[rnd(Math.min(L.length,u.span===2?2:same?4:10))]||{t:byId.get(u.t),ph:place(byId.get(u.t),ph,A,u.span).ph};u.t=g.t.id;u.ph=g.ph;delete u.fo;
+}
+const used=()=>new Set(book.units.flatMap(u=>u.ph));
+function spare(u){const s=used(),i=u.ph.map(p=>p.i),lo=Math.min(...i),hi=Math.max(...i),k=book.units.indexOf(u),a=k?Math.max(...book.units[k-1].ph.map(p=>p.i)):-1,b=k<book.units.length-1?Math.min(...book.units[k+1].ph.map(p=>p.i)):photos.length;
+  let r=null,rd=1e9;for(let j=a+1;j<b;j++)if(!s.has(photos[j])){const d=j<lo?lo-j:j>hi?j-hi:0,z=d-good(photos[j])*.2;if(z<rd){rd=z;r=photos[j]}}return r}
+
+/* ================= กดเปลี่ยนรูป ลากเลื่อนรูป ================= */
+function hit(c,e){
+  const r=c.getBoundingClientRect(),q=c.q,A=c.width/c.height,H=r.height,x=(e.clientX-r.left)/H+(q.s||0)*A,y=(e.clientY-r.top)/H;
+  const S=q.k==='cover'?[coverSlot(book.cover.st,A)]:q.k==='back'?[{x:A/2-.21,y:.24,w:.42,h:.28}]:byId.get(q.u.t).at(A);
+  for(let k=S.length-1;k>=0;k--){const s=S[k];if(x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h)return{q,k,s,H}}
+}
+const ref=h=>h.q.k==='in'?{get p(){return h.q.u.ph[h.k]},set p(v){h.q.u.ph[h.k]=v},get fo(){return h.q.u.fo?.[h.k]},set fo(v){(h.q.u.fo??=[])[h.k]=v}}
+  :{get p(){return book[h.q.k].ph},set p(v){book[h.q.k].ph=v},get fo(){return book[h.q.k].fo},set fo(v){book[h.q.k].fo=v}};
+function hook(c){
+  let d=null;
+  c.onpointerdown=e=>{const h=hit(c,e);if(h){d={h,x:e.clientX,y:e.clientY,on:false};if(e.pointerType==='mouse')c.setPointerCapture(e.pointerId)}};
+  c.onpointermove=e=>{if(!d||e.pointerType!=='mouse')return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.on&&Math.hypot(dx,dy)<6)return;
+    const r=ref(d.h),s=d.h.s;if(!d.on){push();d.on=true;const k=crop(r.p,s.w/s.h,r.fo);d.c={x:k.x+k.w/2,y:k.y+k.h/2,w:k.w,h:k.h}}
+    r.fo={x:Math.max(d.c.w/2,Math.min(1-d.c.w/2,d.c.x-dx/(s.w*d.h.H)*d.c.w)),y:Math.max(d.c.h/2,Math.min(1-d.c.h/2,d.c.y-dy/(s.h*d.h.H)*d.c.h))};same(d.h.q)};
+  c.onpointerup=e=>{if(d&&!d.on)tray(d.h);d=null};c.onpointercancel=()=>d=null;
+}
+const same=q=>fresh(x=>x.k===q.k&&x.u===q.u);
+function tray(h){
+  const r=ref(h),box=$('cands'),s=used(),i=r.p.i,a=Math.max(0,Math.min(photos.length-60,i-30));box.textContent='';$('tray').hidden=false;
+  for(const p of h.q.k==='in'?photos.slice(a,a+60):photos){const b=el('button'),m=el('img');m.src=p.url;m.alt=p.name;m.loading='lazy';b.style.width=130*p.ar+'px';b.append(m);if(p===r.p)b.className='now';else if(s.has(p)&&h.q.k==='in')b.append(el('i','ใช้ในเล่มแล้ว'));
+    b.onclick=async()=>{push();r.p=p;r.fo=undefined;box.querySelector('.now')?.classList.remove('now');b.classList.add('now');try{await faces(p)}catch{}same(h.q)};box.append(b)}
+  box.querySelector('.now')?.scrollIntoView({inline:'center',block:'nearest'});
+}
+function closeTray(){$('tray').hidden=true}
+
+/* ================= บันทึก ================= */
+const DIM={'1':[3000,3000,720,720],'4:3':[3600,2700,864,648],'16:9':[3840,2160,921.6,518.4]};   // พิกเซล และขนาดกระดาษ PDF (300 dpi)
+async function dest(){
+  if(root){if(await root.queryPermission?.({mode:'readwrite'})==='granted'||!root.requestPermission||await root.requestPermission({mode:'readwrite'})==='granted')return root}
+  return showDirectoryPicker({id:'album-out',mode:'readwrite'});
+}
+async function save(pdf){
+  let dir;try{if(!root&&tok&&tok.end-Date.now()<900000)await login('');dir=await dest()}catch(e){if(e.name!=='AbortError')status('บันทึกไม่ได้: '+e.message);return}
+  setBusy(true);closeTray();const low=[],my=run;let w=null;
+  try{
+    const[fw,fh,pw,ph]=DIM[$('size').value],k=$('out').value==='1'?1:2048/Math.max(fw,fh),W=Math.round(fw*k),H=Math.round(fh*k),L=list(),z=n=>String(n).padStart(2,'0'),d=new Date();
+    const nm=($('title').value.trim()||'อัลบัม').replace(/[\\/:*?"<>|.]/g,' ').slice(0,60).trim(),stamp=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}`;
+    const base=await dir.getDirectoryHandle(OUT,{create:true}),folder=pdf?base:await base.getDirectoryHandle(`${nm} ${stamp}`,{create:true});
+    const full=async p=>{try{return await createImageBitmap(p.h?await p.h.getFile():await(await call(`${API}/files/${p.id}?alt=media&supportsAllDrives=true`)).blob())}catch(e){console.error(p.name,e);low.push(p.name);return createImageBitmap(p.th)}};
+    await document.fonts.load('700 20px Album','กa');await document.fonts.load('400 20px Album','กa');await logo.decode().catch(()=>{});
+    const off=[];let pos=0;const put=async x=>{const b=typeof x==='string'?new TextEncoder().encode(x):x;await w.write(b);pos+=b.size??b.length},obj=async(n,s)=>{off[n]=pos;await put(`${n} 0 obj\n${s}\nendobj\n`)};
+    const file=`${nm} ${stamp}.pdf`;if(pdf){w=await(await folder.getFileHandle(file,{create:true})).createWritable();await put('%PDF-1.4\n');await obj(1,'<</Type/Catalog/Pages 2 0 R/PageLayout/SinglePage>>');await obj(2,`<</Type/Pages/Count ${L.length}/Kids[${L.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`)}
+    for(const[i,q]of L.entries()){
+      status(`กำลังบันทึก ${i+1}/${L.length} หน้า`,i/L.length);
+      const c=new OffscreenCanvas(W,H);await paint(c,q,full);const b=await c.convertToBlob({type:'image/jpeg',quality:.93});if(my!==run)throw Error('หยุดแล้ว');
+      if(pdf){const n=3+i*3,s=`q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;await obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);await obj(n+1,`<</Length ${s.length}>>\nstream\n${s}\nendstream`);
+        off[n+2]=pos;await put(`${n+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.size}>>\nstream\n`);await put(b);await put('\nendstream\nendobj\n')}
+      else{const o=await(await folder.getFileHandle(`${z(i)} ${q.k==='cover'?'ปกหน้า':q.k==='back'?'ปกหลัง':'หน้า '+q.no}.jpg`,{create:true})).createWritable();await o.write(b);await o.close()}
+      await tick();
+    }
+    if(pdf){const x=pos,n=off.length;await put(`xref\n0 ${n}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);await w.close();w=null}
+    dirty=false;const bad=[...new Set(low)];
+    status(`บันทึกแล้ว ${pdf?`ไฟล์ "${file}"`:`${L.length} รูปในโฟลเดอร์ "${folder.name}"`} อยู่ใน "${dir.name}" › "${OUT}"`+(bad.length?` · เปิดต้นฉบับไม่ได้ ${bad.length} รูป ใช้ภาพย่อแทน ภาพอาจไม่คม: ${bad.slice(0,5).join(', ')}`:''),1);
+  }catch(e){console.error(e);await w?.abort?.().catch(()=>{});if(my===run)status('บันทึกไม่สำเร็จ: '+e.message)}
+  finally{if(my===run)setBusy(false)}
+}
+
+/* ================= Google Drive (อ่านอย่างเดียว) ================= */
+const CLIENT_ID='149750183366-ut37ekdgkmd3ub9j2v9rffsgp7ummlk3.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive.readonly',API='https://www.googleapis.com/drive/v3',FOLD='application/vnd.google-apps.folder';
+let tok=null,gsi;
+const loadGsi=()=>gsi??=new Promise((ok,no)=>{if(window.google?.accounts?.oauth2)return ok();const s=el('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gsi=null;no(Error('โหลดตัวล็อกอิน Google ไม่ได้ เช็คอินเทอร์เน็ต'))};document.head.append(s)});
+async function login(prompt){await loadGsi();return new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,prompt,
+  callback:r=>{if(r.error)return no(Error(r.error_description||r.error));if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return no(Error('ต้องติ๊กอนุญาตให้โปรแกรมดูไฟล์ใน Google Drive ด้วย'));tok={t:r.access_token,end:Date.now()+(r.expires_in-120)*1000};ok()},
+  error_callback:e=>no(Error(e.type==='popup_closed'?'ปิดหน้าล็อกอินก่อนเสร็จ':e.type==='popup_failed_to_open'?'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน อนุญาตป๊อปอัปแล้วลองใหม่':e.message||e.type))}).requestAccessToken())}
+async function call(url){for(let n=0;;n++){let r,err;try{r=await fetch(url,{headers:{Authorization:'Bearer '+tok.t}})}catch(e){err=e}if(r?.ok)return r;let why='';if(r)try{why=(await r.json()).error?.message}catch{}
+  if((!err&&r.status<500&&r.status!==429&&!/rate limit/i.test(why))||n>=4)throw Error(err?'เน็ตหลุด':r.status===401?'สิทธิ์ Google หมดเวลา กดเลือกจาก Google Drive ใหม่':why||'Google ตอบ '+r.status);await new Promise(k=>setTimeout(k,1000*2**n))}}
+const gl=(q,f,o='')=>`${API}/files?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=nextPageToken,files(${f})&q=${encodeURIComponent(q)}${o}`;
+async function gall(q,f){const out=[];let p='';do{const r=await(await call(gl(q,f,p?'&pageToken='+p:''))).json();out.push(...r.files);p=r.nextPageToken}while(p);return out}
+async function gthumb(f){
+  if(f.tl)try{const r=await fetch(f.tl.replace(/=s\d+[^/]*$/,'=s1600'));if(r.ok)return await r.blob()}catch{}
+  return(await call(`${API}/files/${f.id}?alt=media&supportsAllDrives=true`)).blob();
+}
+async function gfind(q){
+  const m=q.match(/folders\/([\w-]+)|[?&]id=([\w-]+)/),box=$('dlist');box.textContent='กำลังค้นหา…';
+  try{
+    if(m){const id=m[1]||m[2],r=await(await call(`${API}/files/${id}?fields=id,name&supportsAllDrives=true`)).json();return gopen(r)}
+    const r=await(await call(gl(`mimeType='${FOLD}' and trashed=false`+(q?` and name contains '${q.replace(/[\\']/g,'\\$&')}'`:''),'id,name,modifiedTime',q?'':'&orderBy=modifiedTime desc').replace('pageSize=1000','pageSize=60'))).json();
+    box.textContent=r.files.length?'':'ไม่พบโฟลเดอร์';for(const f of r.files){const b=el('button',f.name);b.append(el('span',' · แก้ล่าสุด '+new Date(f.modifiedTime).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}),'dim'));b.onclick=()=>gopen(f);box.append(b)}
+  }catch(e){box.textContent='เปิด Google Drive ไม่ได้: '+e.message}
+}
+async function gopen(dir){
+  begin(dir.name);const my=run;
+  try{const out=[],go=async id=>{for(const f of await gall(`'${id}' in parents and trashed=false`,'id,name,mimeType,thumbnailLink,modifiedTime,imageMediaMetadata(time,cameraModel)')){
+      if(f.mimeType===FOLD){if(!f.name.startsWith(OUT))await go(f.id)}else if(IMG.test(f.name)||/^image\/(jpeg|png|webp)$/.test(f.mimeType)){const x=f.imageMediaMetadata||{};out.push({id:f.id,name:f.name,path:f.name,tl:f.thumbnailLink,mod:Date.parse(f.modifiedTime),time:stampMs(x.time,''),cam:x.cameraModel})}}};
+    await go(dir.id);if(my===run)await load(out,my);
+  }catch(e){console.error(e);if(my===run){status('เปิดโฟลเดอร์ใน Google Drive ไม่ได้: '+e.message,0);setBusy(false)}}
+}
+
+/* ================= ปุ่ม ================= */
+const leave=()=>!dirty||confirm('ยังไม่ได้บันทึกเล่มที่แก้ไว้ เปิดงานอื่นเลยไหม');
+$('local').onclick=async()=>{
+  if(!window.showDirectoryPicker){$('msg').textContent='เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์';return}
+  let h;try{h=await showDirectoryPicker({id:'album-in',mode:'read'})}catch(e){if(e.name!=='AbortError')$('msg').textContent='เปิดโฟลเดอร์ไม่ได้: '+e.message;return}openDir(h)};
+$('gd').onclick=async()=>{try{if(!tok||Date.now()>tok.end)await login('');$('drive').hidden=false;gfind('')}catch(e){$('msg').textContent='ล็อกอิน Google ไม่สำเร็จ: '+e.message}};
+$('dform').onsubmit=e=>{e.preventDefault();gfind($('dq').value.trim())};
+$('other').onclick=()=>{if(leave()){dirty=false;run++;closeTray();$('app').hidden=true;$('intro').hidden=false}};
+$('again').onclick=()=>photos.length&&make();
+$('undo').onclick=()=>{const b=past.pop();if(!b)return;book=b;$('size').value=b.size;closeTray();show();$('undo').disabled=!past.length};
+let sizeWas=$('size').value;$('size').onfocus=()=>sizeWas=$('size').value;
+$('size').onchange=()=>{if(book){const n=$('size').value;$('size').value=sizeWas;push();$('size').value=sizeWas=n;closeTray();for(const u of book.units)relay(u,true);show()}else sizeWas=$('size').value;prefs()};
+$('paper').onchange=()=>{fresh(()=>true);prefs()};let tt;$('title').oninput=$('sub').oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>book&&fresh(q=>q.k==='cover'),200)};
+$('job').onchange=()=>{if(book){push();const c=newCover(book.cover.ph);book.cover=c;closeTray();show()}prefs()};
+$('saveJ').onclick=()=>book&&save(false);$('saveP').onclick=()=>book&&save(true);$('tclose').onclick=closeTray;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeTray()});
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+const PF=['job','size','pages','kinds','dense','paper','cross','out'],val=i=>$(i).type==='checkbox'?'checked':'value';
+function prefs(){try{localStorage.setItem('album',JSON.stringify(Object.fromEntries(PF.map(i=>[i,$(i)[val(i)]]))))}catch{}}
+try{const v=JSON.parse(localStorage.getItem('album')||'{}');for(const i of PF)if(i in v)$(i)[val(i)]=v[i]}catch{}sizeWas=$('size').value;
+for(const i of['pages','kinds','dense','cross','out'])$(i).addEventListener('change',()=>{prefs();if(book&&i!=='out')status('ตั้งค่าใหม่แล้ว กด "สุ่มจัดเล่มใหม่" เพื่อใช้')});
+window.receive=h=>{if(busy||!leave())return false;openDir(h);return true};
+</script>
+</body>
+</html>
