@@ -20,7 +20,7 @@ label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointe
 .ph span{position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:13px;padding:2px 6px;text-align:left}.ph.ok span{color:#8fe0ab}.ph.bad span{color:#ffaaa4}.ph.on{border-color:var(--pick)}.ph.on::after{content:"✓";position:absolute;top:4px;right:4px;background:var(--pick);color:#1d1f21;border-radius:50%;width:28px;height:28px;font-weight:700;line-height:28px;text-align:center}
 [hidden]{display:none!important}@media(max-width:760px){.two{grid-template-columns:1fr}}
 </style></head><body><main>
-<h1>ส่งรูปหน้างาน</h1><p class="sub">พันเก้า สตูดิโอ · ถ่ายแล้วขึ้น Google Drive เอง · รุ่น 3</p>
+<h1>ส่งรูปหน้างาน</h1><p class="sub">พันเก้า สตูดิโอ · ถ่ายแล้วขึ้น Google Drive เอง · รุ่น 4</p>
 <p id="nosup" class="bad" hidden>เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์</p>
 <div id="setup">
 <section><h2>1. โฟลเดอร์ที่รูปจากกล้องเข้า</h2><div class="row"><button id="src" class="main">เลือกโฟลเดอร์</button><span id="srcmsg" class="dim" role="status">โฟลเดอร์เดียวกับที่ตั้งไว้ใน NX Tether · โปรแกรมอ่านอย่างเดียว ไม่ลบไม่แก้</span></div>
@@ -47,9 +47,9 @@ label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointe
 <section><p id="stat" class="good" role="status"></p><button id="relog" class="main" hidden>ล็อกอิน Google ต่อ</button>
 <div id="num"><span><b id="n0">0</b>รูปที่เข้ามา</span><span><b id="n1">0</b>ขึ้น Drive แล้ว</span><span><b id="n2">0</b>รอส่ง</span><span id="n4w"><b id="n4">0</b>ชุดเจ้าของงาน</span><span id="n3w" hidden><b id="n3">0</b>สำรองแล้ว</span></div>
 <div class="row"><button id="copyl">คัดลอกลิงก์ชุดแขก (ไปวางในเมนูบูธ)</button><a id="openl" class="btn" target="_blank" rel="noopener">เปิดชุดแขกใน Drive</a><a id="openh" class="btn" target="_blank" rel="noopener" hidden>เปิดชุดเจ้าของงานใน Drive</a><button id="hnow" hidden>ส่งชุดเจ้าของงานเลย</button><button id="stop">จบงาน</button></div></section>
-<section><div class="row" id="pickbar" hidden><button id="sendsel" class="main big" disabled>ส่งที่เลือก</button><button id="selall">เลือกที่ยังไม่ส่งทั้งหมด</button><button id="selno">ไม่เลือกเลย</button></div>
-<p class="dim" id="gridmsg">ถ่ายรูปได้เลย รูปใหม่จะขึ้นตรงนี้</p><div id="grid"></div><p class="dim">กดรูปที่ขึ้น Drive แล้ว เพื่อเอาออก · รูปที่ยังไม่ส่งหรือส่งไม่สำเร็จ กดเลือกแล้วส่งได้</p></section></div>
-</main><script src="../color/color.js?v=22"></script><script>
+<section><div class="row" id="pickbar" hidden><button id="sendsel" class="main big" disabled>ส่งที่เลือก</button><button id="sendplain" disabled>ส่งที่เลือกแบบไม่แต่งสี</button><button id="selall">เลือกที่ยังไม่ส่งทั้งหมด</button><button id="selno">ไม่เลือกเลย</button></div>
+<p class="dim" id="gridmsg">ถ่ายรูปได้เลย รูปใหม่จะขึ้นตรงนี้</p><div id="grid"></div><p class="dim">กดรูปที่ขึ้น Drive แล้ว เพื่อเอาออก · รูปไหนแต่งแล้วไม่สวย เอาออก กดเลือกใหม่ แล้วกด "ส่งที่เลือกแบบไม่แต่งสี" · รูปที่ยังไม่ส่งหรือส่งไม่สำเร็จ กดเลือกแล้วส่งได้</p></section></div>
+</main><script src="../color/color.js?v=31"></script><script>
 const CLIENT_ID='149750183366-ut37ekdgkmd3ub9j2v9rffsgp7ummlk3.apps.googleusercontent.com',SHOP_PHONE='095-410-0009';
 const ROOT='1009 Studio หน้างาน',SCOPE='https://www.googleapis.com/auth/drive.file';
 const API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3/files';
@@ -201,8 +201,8 @@ function deco(x,w,h){
   if(logo.naturalWidth)x.drawImage(logo,m,h-m-lh,lw,lh);
   x.save();x.font=`700 ${u*.042}px "Sarabun","Noto Sans Thai","Leelawadee UI",sans-serif`;x.textAlign='right';x.textBaseline='alphabetic';x.shadowColor='#000c';x.shadowBlur=u*.012;x.fillStyle='#fff';x.fillText('โทร '+SHOP_PHONE,w-m,h-m-u*.01);x.restore();
 }
-async function make(file,big){
-  const edge=big?Math.max(0,big):+$('edge').value,f=big?'none':val('fr'),col=colorOn()&&(!big||$('hcol').checked);
+async function make(file,big,plain){
+  const edge=big?Math.max(0,big):+$('edge').value,f=big?'none':val('fr'),col=!plain&&colorOn()&&(!big||$('hcol').checked);
   const bm=await createImageBitmap(file);
   try{
     if(!edge&&!col&&(f==='none'||(f==='png'&&!png[bm.width>=bm.height?'l':'p'])))return file;
@@ -280,7 +280,7 @@ async function hostPump(){
     while(running&&+$('host').value&&($('when').value==='idle'||val('mode')==='host')&&Date.now()>hpause&&!busy&&!all.some(p=>p.st==='wait')){
       if(!hd){hd=await gopen(jobName()+' - ชุดเจ้าของงาน');for(const p of all)if(hd.md.has('h'+p.key))p.hs=true}
       const p=all.find(p=>(p.st==='ok'||p.st==='skip')&&!p.hs);if(!p)break;
-      try{const f=await make(await p.h.getFile(),+$('host').value);await gput(hd,p.name.replace(/\.[^.]+$/,f.type==='image/jpeg'?'.jpg':'$&'),f,await md5of(f),()=>{},p.key,'h');p.hs=true}
+      try{const f=await make(await p.h.getFile(),+$('host').value,p.plain);await gput(hd,p.name.replace(/\.[^.]+$/,f.type==='image/jpeg'?'.jpg':'$&'),f,await md5of(f),()=>{},p.key,'h');p.hs=true}
       catch(e){if((p.hn=(p.hn||0)+1)>5&&!e.fatal&&e.message!=='เน็ตหลุด'){p.hs=true;hbad++}else throw e}
       show(p);state();
     }
@@ -290,7 +290,7 @@ async function hostPump(){
 let hbad=0,net='';
 async function send(p){
   try{
-    const f=await make(await p.h.getFile());p.id=await gput(drv,p.name.replace(/\.[^.]+$/,f.type==='image/jpeg'?'.jpg':'$&'),f,await md5of(f),o=>{p.pc=Math.round(o/f.size*100);show(p)},p.key,'s');
+    const f=await make(await p.h.getFile(),0,p.plain);p.id=await gput(drv,p.name.replace(/\.[^.]+$/,f.type==='image/jpeg'?'.jpg':'$&'),f,await md5of(f),o=>{p.pc=Math.round(o/f.size*100);show(p)},p.key,'s');
     p.st='ok';net='';
   }catch(e){
     if(e.fatal){p.st='wait';net=e.message+' เคลียร์ที่ใน Drive แล้วโปรแกรมจะส่งต่อเอง';pause=Date.now()+60000}
@@ -318,12 +318,12 @@ async function run2(){
 const jobName=()=>$('job').value.trim().replace(/[\\/:*?"<>|]/g,' ').trim()||'งาน';
 function state(){
   if(!drv)return;const c=s=>all.filter(p=>p.st===s).length;$('n0').textContent=all.length;$('n1').textContent=c('ok');$('n2').textContent=c('wait')+c('up');$('hnow').hidden=!hleft()||$('when').value==='idle'||val('mode')==='host';$('hnow').textContent=`ส่งชุดเจ้าของงานเลย ${hleft()} รูป`;$('n4').textContent=all.filter(p=>p.hs).length-hbad;$('n4w').hidden=$('openh').hidden=!+$('host').value&&!hd;if(hd)$('openh').href='https://drive.google.com/drive/folders/'+hd.id;$('openh').hidden=!hd;$('n3').textContent=all.filter(p=>p.bk).length;
-  const on=all.filter(p=>p.on).length;$('pickbar').hidden=val('mode')!=='pick'&&!c('bad')&&!on;$('sendsel').disabled=!on;$('sendsel').textContent=on?`ส่งที่เลือก ${on} รูป`:'ส่งที่เลือก';
+  const on=all.filter(p=>p.on).length;$('pickbar').hidden=val('mode')!=='pick'&&!c('bad')&&!on;$('sendsel').disabled=$('sendplain').disabled=!on;$('sendplain').hidden=!colorOn();$('sendsel').textContent=on?`ส่งที่เลือก ${on} รูป`:'ส่งที่เลือก';
   const bad=!$('relog').hidden?'สิทธิ์ Google หมดเวลา กดล็อกอินเพื่อส่งต่อ รูปที่ถ่ายยังเก็บคิวไว้':[lost,net,bkerr].filter(Boolean).join(' · ');
   $('stat').className=bad?'bad':'good';$('stat').textContent=bad||(running?'กำลังเฝ้าโฟลเดอร์ "'+src.name+'" ถ่ายได้เลย':'จบงานแล้ว');
   $('gridmsg').textContent=[all.length?'':'ถ่ายรูปได้เลย รูปใหม่จะขึ้นตรงนี้',raws?`มีไฟล์ RAW ${raws} ไฟล์ โปรแกรมส่งเฉพาะ JPEG ตั้งกล้องให้ถ่าย JPEG ด้วย`:'',broken?`เปิดไม่ได้ ${broken} ไฟล์`:''].filter(Boolean).join(' · ');
 }
-$('sendsel').onclick=()=>{for(const p of all)if(p.on){p.on=false;p.n=0;p.st='wait';show(p)}pump()};
+const sendOn=plain=>{for(const p of all)if(p.on){p.on=false;p.n=0;p.plain=plain;p.st='wait';show(p)}pump()};$('sendsel').onclick=()=>sendOn(false);$('sendplain').onclick=()=>sendOn(true);
 $('selall').onclick=()=>{for(const p of all)if(p.st==='new'){p.on=true;show(p)}state()};$('selno').onclick=()=>{for(const p of all)if(p.on){p.on=false;show(p)}state()};
 const hleft=()=>+$('host').value?all.filter(p=>(p.st==='ok'||p.st==='skip')&&!p.hs).length:0;
 $('hnow').onclick=()=>{$('when').value='idle';state();hostPump()};$('when').onchange=()=>{save();state();hostPump()};

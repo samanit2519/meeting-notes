@@ -35,7 +35,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 </style></head><body>
 <div id="left"><div id="grid" hidden></div><div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div><div id="cnt" hidden></div></div>
 <aside>
-  <h1>แต่งรูป</h1><p class="sub">1009 Studio · รุ่น 3</p>
+  <h1>แต่งรูป</h1><p class="sub">1009 Studio · รุ่น 4</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <canvas id="hist" width="612" height="220" role="img" aria-label="Histogram" hidden></canvas>
   <div class="seg" id="views"><button id="vg">ตาราง</button><button id="v1">ทีละรูป</button></div>
@@ -56,7 +56,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
   <button id="go" class="main" disabled>บันทึกทุกรูป</button><button id="only" disabled>ทำเฉพาะรูปนี้</button><button id="stop" hidden>หยุด</button>
   <progress id="prog" value="0" hidden></progress><p id="msg" role="status" class="dim">ได้ไฟล์ใหม่ในโฟลเดอร์ "แต่งแล้ว" รูปเดิมไม่ถูกแก้</p>
 </aside>
-<script src="../color/color.js?v=22"></script>
+<script src="../color/color.js?v=31"></script>
 <script>
 let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
 const $=id=>document.getElementById(id),OUT='แต่งแล้ว';
@@ -260,7 +260,7 @@ async function start(todo){
   try{
     const out=await root.getDirectoryHandle(name,{create:true});
     await Promise.all(Array.from({length:Math.min(jobs.length,Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)))},async()=>{
-      const w=new Worker('../color/work.js?v=22');let cur=null;
+      const w=new Worker('../color/work.js?v=31');let cur=null;
       while(next<jobs.length&&!halt){
         const i=next++,{f,a,k,l,out:nm}=jobs[i];if(l&&l!==cur)w.postMessage({lut:cur=l});
         try{

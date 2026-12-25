@@ -22,6 +22,11 @@ function parseXmp(t){
   const temp=p('IncrementalTemperature'),tint=p('IncrementalTint'),ev=g('Exposure2012'),con=p('Contrast2012'),hi=p('Highlights2012'),sh=p('Shadows2012'),wh=p('Whites2012'),bl=p('Blacks2012'),vib=p('Vibrance'),sat=p('Saturation');
   const hue=h=>{h/=60;return[cl(Math.abs(h-3)-1),cl(2-Math.abs(h-2)),cl(2-Math.abs(h-4))]},bal=g('SplitToningBalance')/200;
   const tones=[['SplitToningShadowHue','SplitToningShadowSaturation',L=>1-ss(.1,.6,L+bal)],['SplitToningHighlightHue','SplitToningHighlightSaturation',L=>ss(.4,.9,L+bal)],['ColorGradeMidtoneHue','ColorGradeMidtoneSat',L=>1-Math.abs(L-.5)*2],['ColorGradeGlobalHue','ColorGradeGlobalSat',()=>1]].filter(x=>g(x[1])).map(([h,q,w])=>{const c=hue(g(h)),l=lum(...c);return[c.map(x=>(x-l)*p(q)*.22),w]});
+  // Parametric curve และความสว่างใน Color Grading
+  const sp=(k,d)=>(+v[k]||d)/100,s1=sp('ParametricShadowSplit',25),s2=sp('ParametricMidtoneSplit',50),s3=sp('ParametricHighlightSplit',75),pS=p('ParametricShadows'),pD=p('ParametricDarks'),pL=p('ParametricLights'),pH=p('ParametricHighlights');
+  const end=u=>u*Math.exp(1-u),hump=(x,a,b)=>{const u=(x-(a+b)/2)/(b-a);return Math.abs(u)<1?Math.cos(u*Math.PI/2)**2:0};
+  const par=pS||pD||pL||pH?x=>cl(x+pS*.35*s1*end(x/s1)+pH*.35*(1-s3)*end((1-x)/(1-s3))+pD*.22*(s2-s1)*hump(x,s1,s2)+pL*.22*(s3-s2)*hump(x,s2,s3)):null;
+  const lS=p('ColorGradeShadowLum'),lM=p('ColorGradeMidtoneLum'),lH=p('ColorGradeHighlightLum'),lG=p('ColorGradeGlobalLum');
   const gr=2**(.35*temp+.08*tint),gg=2**(-.16*tint),gb=2**(-.35*temp+.08*tint),gn=lum(gr,gg,gb);
   const f=(r,q,b)=>{
     let c=[r*1,q*1,b*1].map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);const e=2**ev;c=[c[0]*gr/gn*e,c[1]*gg/gn*e,c[2]*gb/gn*e];
@@ -29,7 +34,7 @@ function parseXmp(t){
     c=c.map(x=>{x=cl(x);return x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055});
     let L=lum(...c),M=L+con*1.4*(L-.5)*L*(1-L)+hi*.2*ss(.4,.8,L)*(1-.6*ss(.9,1,L))+sh*.2*(1-ss(.2,.6,L))*ss(0,.12,L)+wh*.12*ss(.55,1,L)+bl*.12*(1-ss(0,.35,L));M=cl(M);
     if(M!==L){const k=L>.001?M/L:1;c=c.map(x=>cl(.5*x*k+.5*(x+M-L)))}
-    if(C)c=c.map(C);if(CR)c[0]=CR(c[0]);if(CG)c[1]=CG(c[1]);if(CB)c[2]=CB(c[2]);
+    if(par)c=c.map(par);if(C)c=c.map(C);if(CR)c[0]=CR(c[0]);if(CG)c[1]=CG(c[1]);if(CB)c[2]=CB(c[2]);
     const mx=Math.max(...c),mn=Math.min(...c),dl=mx-mn;L=lum(...c);
     if(hsl&&dl>.004){
       let h=60*(mx===c[0]?((c[1]-c[2])/dl+6)%6:mx===c[1]?(c[2]-c[0])/dl+2:(c[0]-c[1])/dl+4),i=0;while(h>H[i+1])i++;const u=(h-H[i])/(H[i+1]-H[i]),z=a=>a[i]*(1-u)+a[i+1]*u,S=ss(0,.25,dl/Math.max(mx,.001));
@@ -37,12 +42,15 @@ function parseXmp(t){
     }
     if(gray)c=[L,L,L];else if(vib||sat){const s0=mx?dl/mx:0,k=Math.max(0,(1+sat)*(1+vib*(1-s0)*.7));c=c.map(x=>cl(L+(x-L)*k))}
     for(const[t,w]of tones){const k=w(L);c=c.map((x,i)=>cl(x+t[i]*k))}
+    if(lS||lM||lH||lG){const q=lum(...c),y=lS*.16*(1-ss(0,.6,q+bal))+lM*.14*4*q*(1-q)+lH*.16*ss(.4,1,q+bal)+lG*.14;c=c.map(x=>cl(x+y))}
     return c;
   };
   const n=33,d=new Float32Array(n*n*n*3);let i=0;for(let b=0;b<n;b++)for(let q=0;q<n;q++)for(let r=0;r<n;r++){const c=f(r/32,q/32,b/32);d[i++]=c[0];d[i++]=c[1];d[i++]=c[2]}
-  const miss=[['Clarity2012','Clarity'],['Texture','Texture'],['Dehaze','Dehaze'],['GrainAmount','เม็ดเกรน'],['PostCropVignetteAmount','ขอบมืด'],['LuminanceSmoothing','ลดนอยส์']].filter(x=>g(x[0])).map(x=>x[1]);
+  const miss=[['Clarity2012','Clarity'],['Texture','Texture'],['Dehaze','Dehaze'],['GrainAmount','เม็ดเกรน'],['PostCropVignetteAmount','ขอบมืด'],['LuminanceSmoothing','ลดนอยส์'],['Glow','Glow']].filter(x=>g(x[0])).map(x=>x[1]);if(g('Sharpness')>40)miss.push('เพิ่มความคม');
   if(/<crs:(MaskGroupBasedCorrections|GradientBasedCorrections|CircularGradientBasedCorrections)>/.test(t))miss.push('มาสก์');if(['RedHue','RedSaturation','GreenHue','GreenSaturation','BlueHue','BlueSaturation'].some(k=>g(k)))miss.push('Calibration');
   if(/<crs:Look>/.test(t)&&!/crs:Name="Adobe (Color|Standard|Monochrome)"/.test(t))miss.push('โปรไฟล์สี');
+  let same=true;for(let j=0;same&&j<d.length;j+=3){const z=j/3,w=[z%n,(z/n|0)%n,z/n/n|0];same=w.every((x,q)=>Math.abs(d[j+q]-x/32)<.004)}
+  if(same)throw Error(miss.length?'พรีเซตนี้มีแต่ส่วนที่โปรแกรมทำไม่ได้: '+miss.join(', '):'พรีเซตนี้ไม่มีการปรับแสงหรือสี');
   return{n,d,note:'สีใกล้เคียง Lightroom ไม่เหมือนเป๊ะ'+(miss.length?' · ส่วนที่ทำตามไม่ได้: '+miss.join(', '):'')};
 }
 /* ออโต้: ขอบมืดสว่าง แสงกลาง และสมดุลสีขาว จำกัดไม่ให้ดึงแรง */
