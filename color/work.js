@@ -1,4 +1,4 @@
-importScripts('color.js?v=31');
+importScripts('color.js?v=33');
 /* แต่งไฟล์เต็มทีละรูปนอกหน้าจอ หน้าเว็บจึงไม่ค้าง */
 let P=null;
 onmessage=async({data:q})=>{
