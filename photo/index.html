@@ -19,19 +19,6 @@ label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
 input[type=range]{width:72px;accent-color:var(--pick)}
 .line{display:flex;gap:16px;justify-content:space-between;align-items:end}.line b{font-size:14px;color:var(--pick);white-space:nowrap}
 .side{display:flex;gap:12px;align-items:center;margin:6px 0 4px}.side button{font-size:13px;padding:2px 10px}
-#ed{position:fixed;inset:0;z-index:12;background:#141516;display:none;grid-template:1fr auto/1fr 300px}
-#ed.on{display:grid}
-#ed .pic{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
-#ecv{max-width:100%;max-height:100%}
-#epanel{background:var(--panel);padding:14px 16px;overflow:auto;grid-row:1/3;grid-column:2;display:flex;flex-direction:column;gap:9px}
-#epanel h2{margin:0;font-size:18px}#epanel p{margin:0;font-size:13px;color:var(--dim)}
-#epanel label{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px;color:var(--text)}
-.ck{grid-template-columns:auto 1fr!important;align-items:start;gap:0 10px!important;color:var(--dim)!important;font-size:13px!important}.ck b{color:var(--text);font-size:16px}#epanel .ck input{width:22px;height:22px;grid-column:1;margin:2px 0;accent-color:var(--pick)}#epanel details{border-top:1px solid var(--line);padding-top:8px}#epanel summary{cursor:pointer;font-size:14px;color:var(--dim)}#epanel details button{width:100%;margin-top:6px}#esl{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-#epanel input{width:100%;grid-column:1/3;margin:2px 0}
-#estrip{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--panel);min-width:0}
-#estrip button{flex:none;height:76px;padding:0;border:3px solid transparent;background:#111;overflow:hidden;position:relative}
-#estrip img{height:100%;display:block}#estrip .now{border-color:var(--pick)}
-#estrip .done::after{content:"แต่งแล้ว";position:absolute;left:0;right:0;bottom:0;font-size:11px;background:#000b}
 #intro .sub{color:var(--pick);margin:-10px 0 18px}
 #status{font-size:14px;color:var(--dim);margin-top:6px;min-height:21px}
 progress{width:100%;height:5px;display:block;accent-color:var(--pick)}
@@ -66,7 +53,7 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 #view img{max-width:100%;max-height:100%;object-fit:contain}
 #view .bar{padding:10px 16px;background:var(--panel)}
 #vtags{display:flex;gap:6px}#vtags b{padding:0 12px;border-radius:4px;line-height:28px;font-size:14px}
-.cnt{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}.cnt b{color:var(--pick)}#epanel .cnt{font-size:18px;color:var(--text)}
+.cnt{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}.cnt b{color:var(--pick)}
 </style>
 </head>
 <body>
@@ -82,13 +69,13 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><button id="edit" class="main" style="font-size:15px;padding:5px 14px" disabled>แต่งรูปที่เลือก</button><b>1009 Studio คัดรูป · รุ่น 11</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><b>1009 Studio คัดรูป · รุ่น 12</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 11</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 12</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
@@ -105,28 +92,6 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <button id="vclose">ปิด</button>
   </div>
 </div>
-<div id="ed" role="dialog" aria-label="แต่งรูป">
-  <div class="pic"><canvas id="ecv"></canvas></div>
-  <div id="epanel">
-    <h2>แต่งรูปที่เลือก</h2><p id="ecnt" class="cnt"></p><p id="ename"></p>
-    <label class="ck"><input type="checkbox" id="xa"> <span><b>1. ปรับแสงออโต้</b><br>ดูแสงและสีขาวทีละรูป</span></label>
-    <label class="ck"><input type="checkbox" id="xp"> <span><b>2. ใส่พรีเซตทับ</b><br><span id="xn"></span></span></label>
-    <label id="xvl">ความเข้มพรีเซต <output id="xo"></output><input type="range" id="xv" min="0" max="100" step="5" value="100"></label>
-    <button id="xb">เลือกไฟล์พรีเซต</button><input type="file" id="xf" accept=".xmp,.cube" hidden>
-    <p>ใช้กับทุกรูปที่เลือก</p>
-    <button id="ebefore">กดค้างไว้ ดูรูปก่อนแต่ง</button>
-    <details><summary>ปรับละเอียดเองทีละรูป</summary><div id="esl"></div>    <button id="ereset">ล้างค่ารูปนี้</button>
-    <button id="egroup">ใช้ค่านี้กับทั้งกลุ่ม</button>
-    <button id="eall">ใช้ค่านี้กับทุกรูปที่เลือก</button>
-</details>
-    <button id="esave" class="main">บันทึกรูปที่แต่ง</button>
-    <p>บันทึกเป็นไฟล์ JPG ใหม่ในโฟลเดอร์ "แต่งแล้ว" รูปเดิมไม่ถูกแก้</p>
-    <p id="emsg" role="status"></p>
-    <button id="eclose">กลับไปหน้าคัดรูป</button>
-  </div>
-  <div id="estrip"></div>
-</div>
-<script src="../color/color.js?v=22"></script>
 <script>
 const $=id=>document.getElementById(id);
 const MP_VER='0.10.14';
@@ -174,13 +139,12 @@ async function openDir(h){
   const list=all.filter(f=>IMG.test(f.name));
   let saved=[];try{saved=JSON.parse(localStorage.getItem('pick:'+h.name)||'[]')}catch{}
   saved=new Set(saved);
-  let adj={};try{adj=JSON.parse(localStorage.getItem('adj:'+h.name)||'{}')}catch{}
   if(!list.length){status(raws.size?'พบแต่ไฟล์ RAW โปรแกรมนี้อ่านได้เฉพาะ JPG, PNG, WebP':'ไม่พบรูป JPG, PNG หรือ WebP ในโฟลเดอร์นี้',0);count();busy=false;awake(false);return}
   let done=0,next=0,bad=0;const good=[],t0=performance.now();
   await Promise.all(Array.from({length:4},async()=>{
     while(next<list.length&&my===run){
       const f=list[next++];
-      try{const p=await analyse(f);p.sel=saved.has(p.path);p.adj=adj[p.path]||null;good.push(p)}catch(e){bad++}
+      try{const p=await analyse(f);p.sel=saved.has(p.path);good.push(p)}catch(e){bad++}
       done++;
       const left=(performance.now()-t0)/done*(list.length-done)/60000;
       if(my===run)status(`ขั้นที่ 1 จัดกลุ่มและเช็คเบลอ ${done}/${list.length}`+(done>8?` เหลือราว ${Math.max(1,Math.ceil(left))} นาที`:''),done/list.length);
@@ -390,7 +354,7 @@ function toggle(p){
 function save(){
   try{localStorage.setItem('pick:'+root.name,JSON.stringify(photos.filter(p=>p.sel).map(p=>p.path)))}catch{}
 }
-function count(){const a=$('allone');if(a)a.textContent=singles.every(p=>p.sel)?'ยกเลิกรูปเดี่ยวทั้งหมด':`เลือกรูปเดี่ยวทั้งหมด ${singles.length} รูป`;const n=photos.filter(p=>p.sel).length;$('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=$('edit').disabled=!n}
+function count(){const a=$('allone');if(a)a.textContent=singles.every(p=>p.sel)?'ยกเลิกรูปเดี่ยวทั้งหมด':`เลือกรูปเดี่ยวทั้งหมด ${singles.length} รูป`;const n=photos.filter(p=>p.sel).length;$('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=!n}
 
 const nth=(i,n)=>`ภาพที่ <b>${i+1}</b> / ${n} · ${Math.round((i+1)/n*100)}%`;
 async function show(i){
@@ -449,134 +413,7 @@ async function exportSel(){
   count();
 }
 
-/* ---------- แต่งรูปเบื้องต้น (แยกจากการคัด ปุ่มส่งออกปกติก๊อปต้นฉบับเสมอ) ---------- */
-const SL=[['ex','ความสว่าง'],['co','คอนทราสต์'],['hi','ไฮไลท์'],['mi','มิดโทน'],['sh','ชาโดว์'],['wh','ไวท์'],['bl','แบล็ค'],['te','สีภาพ ฟ้า ↔ เหลือง']];
-let ed=null,edBusy=false;            // ed={list,i,src}
-for(const [k,t] of SL){
-  const l=document.createElement('label'),o=document.createElement('output'),i=document.createElement('input');
-  i.type='range';i.min=-100;i.max=100;i.value=0;i.id='e_'+k;o.id='o_'+k;o.textContent='0';l.append(t,o,i);$('esl').append(l);
-  i.oninput=()=>{const p=ed.list[ed.i],a={};for(const [k] of SL){const v=+$('e_'+k).value;if(v)a[k]=v}p.adj=Object.keys(a).length?a:null;edUI();draw()};
-  i.onchange=saveAdj;i.ondblclick=()=>{i.value=0;i.oninput();saveAdj()};
-}
-function saveAdj(){try{localStorage.setItem('adj:'+root.name,JSON.stringify(Object.fromEntries(photos.filter(p=>p.adj).map(p=>[p.path,p.adj]))))}catch{}}
-/* ตารางแปลงค่าแสงของแต่ละสี */
-function luts(a){
-  const g=k=>(a?.[k]||0)/100,t=g('te')*.3,gain=[1+t,1,1-t],n=.3*gain[0]+.59+.11*gain[2],ev=2**(g('ex')*2);
-  return gain.map(c=>{
-    const L=new Uint8ClampedArray(256);let top=0;
-    for(let i=0;i<256;i++){
-      let v=Math.min(1,((i/255)**2.2*ev*c/n)**(1/2.2));
-      const w=g('wh'),b=g('bl'),co=g('co');
-      v=w>0?v/(1-.2*w):v*(1+.15*w);
-      v=b>0?v*(1-.1*b)+.1*b:(v+.12*b)/(1+.12*b);
-      v=Math.min(1,Math.max(0,v));
-      v=v**(2**(-.7*g('mi')));
-      v+=g('sh')*.13*v*(1-v)**3/.1055+g('hi')*.13*v**3*(1-v)/.1055;
-      v=Math.min(1,Math.max(0,v));
-      v+=co>0?(v*v*(3-2*v)-v)*co:(v-.5)*.4*co;
-      top=Math.max(top,v);L[i]=Math.round(top*255);
-    }
-    return L;
-  });
-}
-function apply(d,a){const [R,G,B]=luts(a);for(let i=0;i<d.length;i+=4){d[i]=R[d[i]];d[i+1]=G[d[i+1]];d[i+2]=B[d[i+2]]}}
-function draw(before){
-  if(!ed?.src)return;const c=$('ecv'),s=ed.src,o=new ImageData(new Uint8ClampedArray(s.data),s.width,s.height),a=ed.list[ed.i].adj;
-  if(!before){if(fxOn())applyColor(o.data,$('xa').checked?ed.at:null,$('xp').checked?lut:null,+$('xv').value/100);if(a)apply(o.data,a)}
-  if(c.width!==s.width||c.height!==s.height){c.width=s.width;c.height=s.height}
-  c.getContext('2d').putImageData(o,0,0);
-}
-function edUI(){
-  const p=ed.list[ed.i];
-  for(const [k] of SL){const v=p.adj?.[k]||0;$('e_'+k).value=v;$('o_'+k).textContent=v>0?'+'+v:v}
-  $('ecnt').innerHTML=nth(ed.i,ed.list.length);$('ename').textContent=p.name;
-  [...$('estrip').children].forEach((b,j)=>{b.className=(j===ed.i?'now ':'')+(ed.list[j].adj?'done':'')});
-  const n=fxOn()?ed.list.length:ed.list.filter(p=>p.adj).length,m=ed.list.filter(q=>q.grp===p.grp).length;
-  $('esave').textContent=`บันทึกรูปที่แต่ง ${n} รูป`;$('esave').disabled=edBusy||!n;
-  $('egroup').disabled=m<2;$('eall').disabled=ed.list.length<2;
-}
-async function edShow(i){
-  if(!ed||i<0||i>=ed.list.length)return;
-  const my=ed;my.i=i;my.src=null;edUI();$('estrip').children[i].scrollIntoView({block:'nearest',inline:'center'});
-  try{
-    const bm=await createImageBitmap(await my.list[i].h.getFile(),{resizeWidth:1600,resizeQuality:'medium'});
-    if(ed===my&&my.i===i){const [,x]=canvas(bm.width,bm.height);x.drawImage(bm,0,0);my.at=autoTab(bm);my.src=x.getImageData(0,0,bm.width,bm.height);draw()}
-    bm.close();
-  }catch(e){$('emsg').textContent='เปิดรูปนี้ไม่ได้: '+e.message}
-}
-function edOpen(){
-  const list=photos.filter(p=>p.sel);if(!list.length)return;
-  ed={list,i:0,src:null};$('emsg').textContent='';$('estrip').textContent='';
-  list.forEach((p,i)=>{const b=document.createElement('button'),m=new Image();m.src=p.url;m.alt=p.name;m.loading='lazy';b.append(m);b.onclick=()=>edShow(i);$('estrip').append(b)});
-  $('ed').classList.add('on');edShow(0);
-}
-function edClose(){if(edBusy)return;ed=null;$('ed').classList.remove('on')}
-function edCopy(f){
-  const p=ed.list[ed.i];let n=0;for(const q of ed.list)if(q!==p&&f(q)){q.adj=p.adj?{...p.adj}:null;n++}
-  saveAdj();edUI();$('emsg').textContent=`ใช้ค่านี้กับอีก ${n} รูปแล้ว`;
-}
-function edKey(e){
-  if(e.key==='Escape')edClose();
-  else if(e.target.tagName!=='INPUT'){if(e.key==='ArrowRight')edShow(ed.i+1);else if(e.key==='ArrowLeft')edShow(ed.i-1)}
-}
-/* เก็บข้อมูลกล้องเดิมไว้ (วันเวลา เลนส์ ฯลฯ) ตั้งทิศภาพเป็นปกติ และตัดรูปย่อเก่าออก */
-function exifSeg(buf){
-  try{
-    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;
-    let o=2;
-    while(o<v.byteLength-12){
-      const m=v.getUint16(o),len=v.getUint16(o+2);
-      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
-        const seg=buf.slice(o,o+2+len),w=new DataView(seg),t=10,le=w.getUint16(t)===0x4949;
-        const each=(ifd,f)=>{const n=w.getUint16(ifd,le);for(let i=0;i<n;i++){const e=ifd+2+i*12;f(w.getUint16(e,le),e)}return ifd+2+n*12};
-        let sub=0;const next=each(t+w.getUint32(t+4,le),(tag,e)=>{if(tag===0x112)w.setUint16(e+8,1,le);if(tag===0x8769)sub=t+w.getUint32(e+8,le)});
-        w.setUint32(next,0,le);
-        if(sub)each(sub,(tag,e)=>{if(tag===0xA001)w.setUint16(e+8,1,le)});
-        return seg;
-      }
-      if((m&0xFF00)!==0xFF00||m===0xFFDA)return null;
-      o+=2+len;
-    }
-  }catch{}
-  return null;
-}
-/* ออโต้กับพรีเซต ใช้กับทุกรูปที่เลือก จำค่าไว้ใช้ครั้งหน้า */
-let lut=loadPreset();
-const fxOn=()=>$('xa').checked||!!(lut&&$('xp').checked);
-function fxUi(){$('xp').disabled=!lut;$('xn').textContent=lut?lut.name+(lut.note?' · '+lut.note:''):'ยังไม่มีพรีเซต ใส่ไฟล์ .xmp หรือ .cube';$('xvl').hidden=!lut;$('xvl').style.display=lut?'':'none';$('xo').textContent=$('xv').value+'%';$('xb').textContent=lut?'เปลี่ยนพรีเซต':'เลือกไฟล์พรีเซต'}
-function fxSet(){fxUi();try{localStorage.setItem('photo_fx',JSON.stringify({a:$('xa').checked,p:$('xp').checked,v:$('xv').value}))}catch{}if(ed){edUI();cancelAnimationFrame(fxSet.r);fxSet.r=requestAnimationFrame(()=>draw())}}
-try{const z=JSON.parse(localStorage.getItem('photo_fx')||'{"a":true}');$('xa').checked=!!z.a;$('xp').checked=!!(lut&&z.p);if(z.v)$('xv').value=z.v}catch{}fxUi();
-$('xa').onchange=$('xp').onchange=$('xv').oninput=fxSet;$('xb').onclick=()=>$('xf').click();
-$('xf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{lut=await readPreset(f)}catch(x){alert('ใช้ไฟล์นี้ไม่ได้: '+x.message);return}savePreset(lut);$('xp').checked=true;$('xv').value=100;fxSet()};
-async function edSave(){
-  const on=fxOn(),list=on?ed.list.slice():ed.list.filter(p=>p.adj),name=stamp(OUT2),used=new Map(),bad=[];let ok=0;edBusy=true;
-  $('epanel').inert=$('estrip').inert=true;
-  try{
-    const out=await root.getDirectoryHandle(name,{create:true});
-    const k=$('xp').checked&&lut?+$('xv').value/100:0,auto=$('xa').checked;let next=0;busy=true;awake(true);
-    const names=list.map(p=>{const s=stem(p.name),n=(used.get(s)||0)+1;used.set(s,n);return p.name.replace(/\.[^.]+$/,'')+(n>1?`_ซ้ำ${n}`:'')+'.jpg'});
-    await Promise.all(Array.from({length:Math.min(list.length,Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)))},async()=>{
-      const w=new Worker('../color/work.js?v=22');w.postMessage({lut:k?lut:null});
-      while(next<list.length){
-        const i=next++,p=list[i];$('esave').textContent=`กำลังบันทึก ${ok+bad.length+1}/${list.length}`;
-        try{
-          const file=await p.h.getFile(),q=await new Promise((y,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):y(e.data.blob);w.onerror=()=>no(Error('แต่งไม่ได้'));w.postMessage({id:i,file,auto,k,t:p.adj?luts(p.adj):null})});
-          const seg=exifSeg(await file.slice(0,262144).arrayBuffer()),b=seg?new Blob([q.slice(0,2),seg,q.slice(2)],{type:'image/jpeg'}):q,z=await(await out.getFileHandle(names[i],{create:true})).createWritable();
-          await z.write(b);await z.close();ok++;
-        }catch(e){console.error(e);bad.push(p.name)}
-      }w.terminate();
-    }));busy=false;awake(false);
-    if(ok)studio?.done('photo',root,name,ok);
-    $('emsg').textContent=`บันทึกแล้ว ${ok} รูป ในโฟลเดอร์ "${name}"`+(bad.length?` ไม่สำเร็จ ${bad.length} รูป: ${bad.slice(0,10).join(', ')}`:'');
-  }catch(e){$('emsg').textContent='สร้างโฟลเดอร์ไม่ได้: '+e.message}
-  edBusy=false;$('epanel').inert=$('estrip').inert=false;edUI();
-}
-$('edit').onclick=edOpen;$('eclose').onclick=edClose;$('esave').onclick=edSave;
-$('ereset').onclick=()=>{ed.list[ed.i].adj=null;saveAdj();edUI();draw()};
-$('egroup').onclick=()=>edCopy(q=>q.grp===ed.list[ed.i].grp);$('eall').onclick=()=>edCopy(()=>true);
 window.receive=h=>{if(photos.some(p=>p.sel)&&!confirm('เปิดโฟลเดอร์ใหม่แทนชุดที่คัดอยู่? รูปที่เลือกไว้โปรแกรมจำให้ในเครื่องนี้'))return false;openDir(h);return true};
-$('ebefore').onpointerdown=()=>draw(true);$('ebefore').onpointerup=$('ebefore').onpointerleave=()=>draw();
-
 $('stars').onclick=pickStars;$('open').onclick=$('reopen').onclick=pick;$('export').onclick=exportSel;$('only').onchange=render;
 $('sG').onchange=render;$('sB').oninput=$('sE').oninput=()=>new Set(photos.map(p=>p.grp)).forEach(star);
 $('vprev').onclick=()=>show(cur-1);$('vnext').onclick=()=>show(cur+1);$('vclose').onclick=hide;$('vsel').onclick=()=>toggle(order[cur]);
@@ -604,7 +441,6 @@ function gridKey(e){
 }
 function go(p){if(p){p.el.focus({preventScroll:true});p.el.scrollIntoView({block:'nearest'})}}
 addEventListener('keydown',e=>{
-  if(ed){edKey(e);return}
   if(cur<0)return gridKey(e);
   if(e.key==='ArrowRight')show(cur+1);else if(e.key==='ArrowLeft')show(cur-1);else if(e.key==='Escape')hide();
   else if(e.key===' '){e.preventDefault();toggle(order[cur])}
