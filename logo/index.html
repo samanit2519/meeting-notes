@@ -15,6 +15,7 @@ button:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}butto
 label{display:block;font-size:14px}label.c{display:flex;gap:9px;align-items:center;font-size:16px;font-weight:600}.c input{width:20px;height:20px;accent-color:var(--pick)}
 input[type=range]{width:100%;accent-color:var(--pick)}select{width:100%;margin-top:3px}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;display:flex;flex-direction:column;gap:10px}
+#rule[aria-pressed=true]{background:#7db7ff;border-color:#7db7ff;color:#1d1f21;font-weight:700}
 .btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{font-size:14px;padding:6px 10px}#cv.crop,#pic:has(.crop){touch-action:none}
 .nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
@@ -22,7 +23,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 </style></head><body>
 <div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div>
 <aside>
-  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 10</p>
+  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 11</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <div class="nav"><button id="prev" disabled>←</button><span id="nm"></span><button id="next" disabled>→</button></div>
   <fieldset><label class="c"><input type="checkbox" id="useCrop"> ครอปรูป</label>
@@ -32,8 +33,9 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
     <button id="turn" style="margin-top:8px;font-size:14px;padding:6px 10px" hidden>หมุนก้นหอย</button>
     <label for="ang" style="margin-top:10px;display:flex;justify-content:space-between">หมุนแก้ภาพเอียง<b id="angv">0.0°</b></label>
     <input type="range" id="ang" min="-45" max="45" step="0.1" value="0">
+    <button id="rule" aria-pressed="false" style="width:100%;margin:6px 0 8px">📏 ขึงเส้นระดับ</button>
     <div class="btns"><button id="angl" aria-label="เอียงซ้าย 0.1 องศา">↺ ซ้ายนิด</button><button id="angr" aria-label="เอียงขวา 0.1 องศา">↻ ขวานิด</button><button id="ang0">ตั้งเป็น 0</button></div>
-    <p class="dim" style="margin:8px 0">ลากในกรอบเพื่อเลื่อน ลากมุมเพื่อย่อขยาย ลากนอกกรอบเพื่อหมุน แต่ละรูปจำกรอบของตัวเอง กด Enter เพื่อไปรูปถัดไป ยังไม่ตัดจริงจนกว่าจะกดเริ่มทำ</p>
+    <p class="dim" style="margin:8px 0">ลากในกรอบเพื่อเลื่อน ลากมุมเพื่อย่อขยาย ลากนอกกรอบเพื่อหมุน กด Ctrl หรือ ⌘ ค้างแล้วลากเพื่อขึงเส้นระดับ แต่ละรูปจำกรอบของตัวเอง กด Enter เพื่อไปรูปถัดไป ยังไม่ตัดจริงจนกว่าจะกดเริ่มทำ</p>
     <div class="btns"><button id="nextcrop" class="main" style="width:100%;font-size:16px;padding:9px">เสร็จรูปนี้ ไปรูปถัดไป →</button><button id="flip">สลับตั้ง/นอน</button><button id="undo">คืนกรอบรูปนี้</button><button id="same">ใช้กรอบนี้กับทุกรูป</button></div></div>
   </fieldset>
   <fieldset><label class="c"><input type="checkbox" id="useSize" checked> ย่อรูป</label>
@@ -92,6 +94,7 @@ function stampLogo(x,W,H){
 }
 
 /* ---------- ครอป: กรอบเก็บเป็นสัดส่วน 0-1 ของรูป ใช้ได้กับทุกความละเอียด ---------- */
+let drag=null;
 let base=null;                       // กรอบที่สั่งใช้กับทุกรูป
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function ratioOf(f,W,H){             // กว้าง/สูงที่ต้องการ หรือ null ถ้าอิสระ
@@ -144,7 +147,17 @@ function draw(){
   if(level)fine(x,X,Y,w,h,u);else guide(x,X,Y,w,h,u);
   x.strokeStyle='#f2b632';x.lineWidth=2*u;x.strokeRect(X,Y,w,h);x.fillStyle='#f2b632';const d=7*u;
   for(const a of[X,X+w])for(const b of[Y,Y+h])x.fillRect(clamp(a-d,0,W-2*d),clamp(b-d,0,H-2*d),2*d,2*d);
+  if(drag?.rule){                    // เส้นระดับที่กำลังขึง
+    const b=c.getBoundingClientRect(),P=(X,Y)=>[(X-b.left)*W/b.width,(Y-b.top)*H/b.height],A=P(drag.x0,drag.y0),B=P(drag.x1,drag.y1);
+    x.save();x.lineCap='round';for(const[col,lw]of[['rgba(0,0,0,.7)',5],['#7db7ff',2.5]]){x.strokeStyle=col;x.lineWidth=lw*u;x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke();for(const e of[A,B]){x.beginPath();x.arc(e[0],e[1],5*u,0,7);x.stroke()}}x.restore();
+  }
 }
+/* เส้นระดับ: ขึงทับแนวที่ควรตรง ใกล้แนวนอนหมุนให้นอน ใกล้แนวตั้งหมุนให้ตั้ง */
+let rule=false;
+function setRule(v){rule=v;$('rule').setAttribute('aria-pressed',v);$('rule').textContent=v?'ลากเส้นทับแนวในรูปได้เลย (Esc ยกเลิก)':'📏 ขึงเส้นระดับ';if(bm&&$('useCrop').checked)$('pic').style.cursor=v?'crosshair':''}
+$('rule').onclick=()=>setRule(!rule);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(rule||drag?.rule)){drag=null;setRule(false);draw()}});
+function levelBy(d){const X=d.x1-d.x0,Y=d.y1-d.y0;if(Math.hypot(X,Y)<20)return false;const t=Math.atan2(Y,X)*180/Math.PI;setAng(angOf(list[cur])-(t-Math.round(t/90)*90));return true}
 /* เส้นช่วยจัดภาพ เห็นตอนครอปเท่านั้น ไม่ติดไปในรูปที่บันทึก */
 let turn=0,level=0;                  // level = กำลังหมุน แสดงตารางถี่ช่วยจับแนว
 function fine(x,X,Y,w,h,u){
@@ -180,7 +193,6 @@ function guide(x,X,Y,w,h,u){
   x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=3.2*u;x.stroke();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.3*u;x.stroke();x.restore();
 }
 $('turn').onclick=()=>{turn=(turn+1)%4;draw()};
-let drag=null;
 function hit(e){
   const c=$('cv'),b=c.getBoundingClientRect(),q=rectOf(list[cur],c.width,c.height),px=(e.clientX-b.left)/b.width,py=(e.clientY-b.top)/b.height,tx=22/b.width,ty=22/b.height;
   const near=(v,a,t)=>Math.abs(v-a)<t,inX=px>q.x-tx&&px<q.x+q.w+tx,inY=py>q.y-ty&&py<q.y+q.h+ty;
@@ -193,9 +205,10 @@ function hit(e){
 const ROT=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke-linecap="round" stroke-linejoin="round"><g id="a"><path d="M5 19A11 11 0 0 1 23 19M5 12v7h7M23 12v7h-7" stroke="#000" stroke-width="5"/><path d="M5 19A11 11 0 0 1 23 19M5 12v7h7M23 12v7h-7" stroke="#fff" stroke-width="2"/></g></svg>')}") 14 14, grab`;
 const dirOf=e=>{const b=$('cv').getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)*180/Math.PI};
 const cur4=h=>!h?ROT:h.hx&&h.hy?(h.hx===h.hy?'nwse-resize':'nesw-resize'):h.hx?'ew-resize':h.hy?'ns-resize':'move';
-$('pic').onpointerdown=e=>{if(!$('useCrop').checked||busy||!bm)return;drag=hit(e)||{rot:true,last:dirOf(e),ang:angOf(list[cur])};$('pic').setPointerCapture(e.pointerId);e.preventDefault()};
+$('pic').onpointerdown=e=>{if(!$('useCrop').checked||busy||!bm)return;drag=rule||e.ctrlKey||e.metaKey?{rule:true,x0:e.clientX,y0:e.clientY,x1:e.clientX,y1:e.clientY}:hit(e)||{rot:true,last:dirOf(e),ang:angOf(list[cur])};$('pic').setPointerCapture(e.pointerId);e.preventDefault()};
 $('pic').onpointermove=e=>{
-  if(!$('useCrop').checked||busy||!bm)return;if(!drag){$('pic').style.cursor=cur4(hit(e));return}
+  if(!$('useCrop').checked||busy||!bm)return;if(!drag){$('pic').style.cursor=rule?'crosshair':cur4(hit(e));return}
+  if(drag.rule){drag.x1=e.clientX;drag.y1=e.clientY;draw();return}
   if(drag.rot){const n=dirOf(e);drag.ang+=((n-drag.last+540)%360)-180;drag.last=n;setAng(drag.ang);return}
   const c=$('cv'),b=c.getBoundingClientRect(),dx=(e.clientX-b.left)/b.width-drag.px,dy=(e.clientY-b.top)/b.height-drag.py,o=drag.q,{hx,hy}=drag,f=list[cur],R=ratioOf(f,c.width,c.height),M=.08;let q;
   if(!hx&&!hy)q=slide(f,{...o,x:clamp(o.x+dx,0,1-o.w),y:clamp(o.y+dy,0,1-o.h)},o,c.width,c.height);
@@ -211,7 +224,8 @@ $('pic').onpointermove=e=>{
   if(hx||hy)q=hold(f,q,o,c.width,c.height);
   f.crop={...q,k:keyOf(f,c.width,c.height)};draw();label();
 };
-$('pic').onpointerup=$('pic').onpointercancel=()=>{if(drag){drag=null;saveCrops()}};
+$('pic').onpointerup=()=>{const d=drag;if(!d)return;drag=null;if(d.rule){if(levelBy(d))setRule(false);else draw()}saveCrops()};
+$('pic').onpointercancel=()=>{if(drag){drag=null;draw();saveCrops()}};
 $('flip').onclick=()=>{const f=list[cur];if(!f||!bm)return;const W=bm.width,H=bm.height,q=rect0(f,W,H);f.flip=!flipOf(f,W,H);
   f.crop=$('ratio').value==='free'?{...fit(q,(q.h*H)/(q.w*W),W,H),k:keyOf(f,W,H)}:null;saveCrops();draw();label()};
 $('undo').onclick=()=>{const f=list[cur];if(!f)return;f.crop=null;f.flip=false;f.solo=true;f.ang=0;saveCrops();draw();label()};
