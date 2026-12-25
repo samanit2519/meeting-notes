@@ -15,14 +15,14 @@ button:hover{background:#474c51}button:disabled{opacity:.45;cursor:default}butto
 label{display:block;font-size:14px}label.c{display:flex;gap:9px;align-items:center;font-size:16px;font-weight:600}.c input{width:20px;height:20px;accent-color:var(--pick)}
 input[type=range]{width:100%;accent-color:var(--pick)}select{width:100%;margin-top:3px}
 fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;display:flex;flex-direction:column;gap:10px}
-.btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{font-size:14px;padding:6px 10px}#cv.crop{touch-action:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{font-size:14px;padding:6px 10px}#cv.crop,#pic:has(.crop){touch-action:none}
 .nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
 @media(max-width:800px){body{display:block}#pic{height:50vh}aside{height:auto}}
 </style></head><body>
 <div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div>
 <aside>
-  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 9</p>
+  <h1>ครอป ย่อรูป โลโก้</h1><p class="sub">1009 Studio · รุ่น 10</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <div class="nav"><button id="prev" disabled>←</button><span id="nm"></span><button id="next" disabled>→</button></div>
   <fieldset><label class="c"><input type="checkbox" id="useCrop"> ครอปรูป</label>
@@ -33,7 +33,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
     <label for="ang" style="margin-top:10px;display:flex;justify-content:space-between">หมุนแก้ภาพเอียง<b id="angv">0.0°</b></label>
     <input type="range" id="ang" min="-45" max="45" step="0.1" value="0">
     <div class="btns"><button id="angl" aria-label="เอียงซ้าย 0.1 องศา">↺ ซ้ายนิด</button><button id="angr" aria-label="เอียงขวา 0.1 องศา">↻ ขวานิด</button><button id="ang0">ตั้งเป็น 0</button></div>
-    <p class="dim" style="margin:8px 0">ลากในกรอบเพื่อเลื่อน ลากมุมเพื่อย่อขยาย แต่ละรูปจำกรอบของตัวเอง กด Enter เพื่อไปรูปถัดไป ยังไม่ตัดจริงจนกว่าจะกดเริ่มทำ</p>
+    <p class="dim" style="margin:8px 0">ลากในกรอบเพื่อเลื่อน ลากมุมเพื่อย่อขยาย ลากนอกกรอบเพื่อหมุน แต่ละรูปจำกรอบของตัวเอง กด Enter เพื่อไปรูปถัดไป ยังไม่ตัดจริงจนกว่าจะกดเริ่มทำ</p>
     <div class="btns"><button id="nextcrop" class="main" style="width:100%;font-size:16px;padding:9px">เสร็จรูปนี้ ไปรูปถัดไป →</button><button id="flip">สลับตั้ง/นอน</button><button id="undo">คืนกรอบรูปนี้</button><button id="same">ใช้กรอบนี้กับทุกรูป</button></div></div>
   </fieldset>
   <fieldset><label class="c"><input type="checkbox" id="useSize" checked> ย่อรูป</label>
@@ -189,10 +189,14 @@ function hit(e){
   if($('ratio').value!=='free'&&!(hx&&hy))hx=hy=0;     // สัดส่วนตายตัว ย่อขยายจากมุมเท่านั้น
   return{px,py,q:{...q},hx,hy};
 }
-const cur4=h=>!h?'default':h.hx&&h.hy?(h.hx===h.hy?'nwse-resize':'nesw-resize'):h.hx?'ew-resize':h.hy?'ns-resize':'move';
-$('pic').onpointerdown=e=>{if(!$('useCrop').checked||busy||!bm)return;drag=hit(e);if(drag){$('pic').setPointerCapture(e.pointerId);e.preventDefault()}};
+/* ลากนอกกรอบ = หมุนรูปตามเมาส์รอบจุดกลางรูป */
+const ROT=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke-linecap="round" stroke-linejoin="round"><g id="a"><path d="M5 19A11 11 0 0 1 23 19M5 12v7h7M23 12v7h-7" stroke="#000" stroke-width="5"/><path d="M5 19A11 11 0 0 1 23 19M5 12v7h7M23 12v7h-7" stroke="#fff" stroke-width="2"/></g></svg>')}") 14 14, grab`;
+const dirOf=e=>{const b=$('cv').getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)*180/Math.PI};
+const cur4=h=>!h?ROT:h.hx&&h.hy?(h.hx===h.hy?'nwse-resize':'nesw-resize'):h.hx?'ew-resize':h.hy?'ns-resize':'move';
+$('pic').onpointerdown=e=>{if(!$('useCrop').checked||busy||!bm)return;drag=hit(e)||{rot:true,last:dirOf(e),ang:angOf(list[cur])};$('pic').setPointerCapture(e.pointerId);e.preventDefault()};
 $('pic').onpointermove=e=>{
   if(!$('useCrop').checked||busy||!bm)return;if(!drag){$('pic').style.cursor=cur4(hit(e));return}
+  if(drag.rot){const n=dirOf(e);drag.ang+=((n-drag.last+540)%360)-180;drag.last=n;setAng(drag.ang);return}
   const c=$('cv'),b=c.getBoundingClientRect(),dx=(e.clientX-b.left)/b.width-drag.px,dy=(e.clientY-b.top)/b.height-drag.py,o=drag.q,{hx,hy}=drag,f=list[cur],R=ratioOf(f,c.width,c.height),M=.08;let q;
   if(!hx&&!hy)q=slide(f,{...o,x:clamp(o.x+dx,0,1-o.w),y:clamp(o.y+dy,0,1-o.h)},o,c.width,c.height);
   else if(R){
