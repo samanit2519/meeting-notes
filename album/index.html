@@ -26,7 +26,8 @@ input[type=text],input[type=number],select{background:#1a1c1e;border:1px solid #
 .dim{color:var(--dim);font-size:14px}
 #intro{max-width:640px;margin:0 auto;padding:7vh 16px}
 #intro h1{font-size:28px;margin:0}#intro .sub{color:var(--pick);margin:0 0 18px}
-.src{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 10px}.src button{font-size:19px;padding:12px 22px}
+.ask{margin:20px 0 8px;font-weight:700}.jobs{display:flex;flex-wrap:wrap;gap:8px}.jobs button{font-size:17px;padding:9px 18px}.jobs .on{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}
+.src{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 10px}.src button{font-size:19px;padding:12px 22px}
 #drive{background:var(--panel);border-radius:8px;padding:14px 16px;margin-top:14px}
 #drive form{display:flex;gap:8px}#drive form button{white-space:nowrap}
 #dlist{max-height:300px;overflow:auto;margin-top:10px}#dlist button{display:block;width:100%;text-align:left;margin-bottom:6px}
@@ -57,8 +58,11 @@ summary{cursor:pointer;font-size:14px;margin-bottom:8px}.cam{display:grid;grid-t
 </head>
 <body>
 <div id="intro">
-  <h1>1009 Studio</h1><p class="sub">พันเก้า สตูดิโอ · ทำอัลบัม · รุ่น 4</p>
+  <h1>1009 Studio</h1><p class="sub">พันเก้า สตูดิโอ · ทำอัลบัม · รุ่น 5</p>
   <p>เลือกโฟลเดอร์รูปของงาน โปรแกรมเรียงตามเวลาที่ถ่ายตั้งแต่ต้นงานจนจบงาน แล้วจัดลงหน้าให้เป็นเล่ม</p>
+  <p class="ask" id="askj">งานอะไร</p>
+  <div class="jobs" role="group" aria-labelledby="askj"><button data-j="wed">งานแต่ง</button><button data-j="ord">งานบวช</button><button data-j="fun">งานศพ</button><button data-j="evt">งานอีเวนต์</button><button data-j="any">ไม่ระบุ</button></div>
+  <p class="ask">รูปอยู่ที่ไหน</p>
   <div class="src"><button id="local" class="main">เลือกจากเครื่อง / External</button><button id="gd">เลือกจาก Google Drive</button></div>
   <p id="msg" class="dim">รูปต้นฉบับไม่ถูกแก้ ไม่ถูกลบ และไม่ถูกส่งออกไปไหน</p>
   <div id="drive" hidden>
@@ -67,12 +71,12 @@ summary{cursor:pointer;font-size:14px;margin-bottom:8px}.cam{display:grid;grid-t
   </div>
 </div>
 <div id="app" hidden>
-  <div id="stat"><span id="status" role="status"></span><b>ทำอัลบัม · รุ่น 4</b><progress id="prog" value="0" max="1"></progress></div>
+  <div id="stat"><span id="status" role="status"></span><b>ทำอัลบัม · รุ่น 5</b><progress id="prog" value="0" max="1"></progress></div>
   <aside>
+    <label>ประเภทงาน<select id="job"><option value="wed">งานแต่ง</option><option value="ord">งานบวช</option><option value="fun">งานศพ</option><option value="evt">งานอีเวนต์</option><option value="any" selected>ไม่ระบุ</option></select></label>
     <label>ชื่อบนปก<input id="title" type="text"></label>
     <label>บรรทัดรองบนปก<input id="sub" type="text"></label>
-    <label>สไตล์เล่ม<select id="style"><option value="show" selected>สไลด์โชว์ โทนเข้ม</option><option value="glow">สไลด์โชว์ โทนสว่าง</option><option value="lux">เรียบหรู</option><option value="old">แบบเดิม</option></select></label>
-    <label>ประเภทงาน<select id="job"><option value="wed">งานแต่ง</option><option value="ord">งานบวช</option><option value="fun">งานศพ</option><option value="evt">งานอีเวนต์</option><option value="any" selected>สุ่มปก (ไม่รวมงานศพ)</option></select></label>
+    <label>สไตล์เล่ม<select id="style"><option value="glow" selected>สไลด์โชว์ พื้นอ่อน</option><option value="show">สไลด์โชว์ พื้นเข้ม</option><option value="lux">เรียบหรู</option><option value="old">แบบเดิม</option></select></label>
     <label>ขนาดเล่ม<select id="size"><option value="1">จัตุรัส</option><option value="4:3">4:3</option><option value="16:9">16:9</option></select></label>
     <div class="two">
       <label>จำนวนหน้า<input id="pages" type="number" min="2" max="50" value="20"></label>
@@ -287,7 +291,7 @@ async function openDir(h){
 }
 function begin(name){
   run++;photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];book=null;past=[];note='';dirty=false;root=null;closeTray();$('book').textContent='';
-  $('intro').hidden=true;$('app').hidden=false;$('title').value=name.replace(/^(คัดแล้ว|แต่งแล้ว|ครอปแล้ว).*$/,'').trim();$('sub').value='';const jb=/แต่ง|วิวาห์|หมั้น|มงคลสมรส/.test(name)?'wed':/บวช|อุปสมบท/.test(name)?'ord':/ศพ|ฌาปนกิจ/.test(name)?'fun':'';if(jb&&!/^แต่งแล้ว/.test(name))$('job').value=jb;setBusy(true);status('กำลังอ่านรายชื่อไฟล์…',0);
+  $('intro').hidden=true;$('app').hidden=false;$('title').value=name.replace(/^(คัดแล้ว|แต่งแล้ว|ครอปแล้ว).*$/,'').trim();$('sub').value='';const jb=/แต่ง|วิวาห์|หมั้น|มงคลสมรส/.test(name)?'wed':/บวช|อุปสมบท/.test(name)?'ord':/ศพ|ฌาปนกิจ/.test(name)?'fun':'';if(jb&&!picked&&!/^แต่งแล้ว/.test(name))$('job').value=jb;setBusy(true);status('กำลังอ่านรายชื่อไฟล์…',0);
 }
 async function load(list,my){
   if(!list.length){status('ไม่พบรูป JPG, PNG หรือ WebP ในโฟลเดอร์นี้',0);setBusy(false);return}
@@ -451,13 +455,13 @@ const logo=new Image();logo.src='../logo/logo.webp';
 function backdrop(g,bm,p,T,tw,H,wm){
   const lt=isGlow(),W=tw*H,[c,x]=canvas(Math.round(180*tw),180),k=crop(p,tw,null,wm?.74:1);x.filter=`blur(9px)${T.gray?' grayscale(1)':''}`;x.imageSmoothingQuality='high';
   x.drawImage(bm,k.x*bm.width,k.y*bm.height,k.w*bm.width,k.h*bm.height,-16,-16,c.width+32,c.height+32);
-  g.save();if(wm){g.filter=`${T.gray?'grayscale(1)':'saturate(.55)'} ${lt?'brightness(1.12)':'contrast(1.1)'} blur(${H*.0022}px)`;g.drawImage(bm,k.x*bm.width,k.y*bm.height,k.w*bm.width,k.h*bm.height,-.01*H,-.01*H,W+.02*H,H*1.02);g.filter='none'}else g.drawImage(c,3,3,c.width-6,c.height-6,0,0,W,H);
-  g.globalAlpha=lt?(wm?.8:.72):(wm?.66:.7);g.fillStyle=T.bg;g.fillRect(0,0,W,H);g.globalAlpha=1;
+  g.save();if(wm){g.filter=`${T.gray?'grayscale(1)':'saturate(.55)'} ${lt?'brightness(1.12)':'contrast(1.1)'} blur(${H*.004}px)`;g.drawImage(bm,k.x*bm.width,k.y*bm.height,k.w*bm.width,k.h*bm.height,-.01*H,-.01*H,W+.02*H,H*1.02);g.filter='none'}else g.drawImage(c,3,3,c.width-6,c.height-6,0,0,W,H);
+  g.globalAlpha=lt?(wm?.9:.86):(wm?.84:.82);g.fillStyle=T.bg;g.fillRect(0,0,W,H);g.globalAlpha=1;
   let sd=p.i*7919+13;const R=()=>(sd=(sd*48271)%2147483647)/2147483647;for(let i=0;i<5;i++)R();
   const rg=(cx,cy,r,st)=>{const G=g.createRadialGradient(cx*H,cy*H,0,cx*H,cy*H,r*H);for(const[a,b]of st)G.addColorStop(a,b);g.fillStyle=G},left=R()<.5,gx=left?tw*.12:tw*.88,lc=lt?'#ffffff':T.ac,a2=h=>lc+h;
   g.globalCompositeOperation=lt?'source-over':'screen';rg(gx,.05,.95,[[0,a2('70')],[.45,a2('22')],[1,a2('00')]]);g.fillRect(0,0,W,H);
   for(let i=0;i<20;i++){const d=R(),cx=gx+(left?1:-1)*(d*d*tw*.8-.1),cy=R()**1.4*.95,r=.008+R()*.04,al=(.05+R()*.13)*(lt?2.2:1);g.globalAlpha=al;rg(cx,cy,r,[[0,a2('b0')],[.82,lc],[1,a2('00')]]);g.beginPath();g.arc(cx*H,cy*H,r*H,0,7);g.fill()}
-  g.globalAlpha=1;g.globalCompositeOperation='source-over';const V=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,Math.hypot(W,H)*.56);V.addColorStop(0,'#0000');V.addColorStop(1,lt?T.ac+'40':'#0009');g.fillStyle=V;g.fillRect(0,0,W,H);
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';const V=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,Math.hypot(W,H)*.56);V.addColorStop(0,'#0000');V.addColorStop(1,lt?T.ac+'22':'#0006');g.fillStyle=V;g.fillRect(0,0,W,H);
   g.strokeStyle=T.ac+(lt?'90':'66');g.lineWidth=Math.max(1,H*.0016);g.strokeRect(.028*H,.028*H,W-.056*H,H-.056*H);g.restore();
 }
 /* ช่องที่ชนขอบด้านเดียว ละลายเข้าพื้นทางด้านไหน */
@@ -488,8 +492,8 @@ function list(){const L=[{k:'cover'}];for(const u of book.units)for(let s=0;s<u.
 /* ปก 4 ประเภทงาน ประเภทละ 6 แบบ */
 const TH0={wed:{bg:'#fbf3f0',ink:'#6a4545',ac:'#c99a8c'},ord:{bg:'#fbf2da',ink:'#5b3d10',ac:'#c2902a'},fun:{bg:'#e9e9e7',ink:'#2b2b2b',ac:'#8b8b8b',gray:1},evt:{bg:'#17243b',ink:'#ffffff',ac:'#f2b632'}};
 /* โทนสไลด์โชว์: พื้นสีเข้มตามประเภทงาน ตัวหนังสือทอง */
-const TS={wed:{bg:'#3a1c22',ink:'#f8ead6',ac:'#dcb67f'},ord:{bg:'#3a2206',ink:'#fdeecb',ac:'#e3b55b'},fun:{bg:'#1d1e20',ink:'#efefed',ac:'#b4b4b0',gray:1},evt:{bg:'#0e1c33',ink:'#f5f1e8',ac:'#e2bb66'}};
-const TL={wed:{bg:'#f7e9e2',ink:'#5a3036',ac:'#9c6238'},ord:{bg:'#fdf3d9',ink:'#53340a',ac:'#94650c'},fun:{bg:'#ececea',ink:'#2a2a2a',ac:'#85857f',gray:1},evt:{bg:'#e4ebf2',ink:'#1b2e4a',ac:'#8a6722'}};
+const TS={wed:{bg:'#5b3a3e',ink:'#f8ead6',ac:'#dcb67f'},ord:{bg:'#64482c',ink:'#fdeecb',ac:'#e3b55b'},fun:{bg:'#3a3b3e',ink:'#efefed',ac:'#b4b4b0',gray:1},evt:{bg:'#263a57',ink:'#f5f1e8',ac:'#e2bb66'}};
+const TL={wed:{bg:'#faf0ea',ink:'#5a3036',ac:'#9c6238'},ord:{bg:'#f6ebdb',ink:'#53340a',ac:'#94650c'},fun:{bg:'#f1f1ef',ink:'#2a2a2a',ac:'#85857f',gray:1},evt:{bg:'#eef2f6',ink:'#1b2e4a',ac:'#8a6722'}};
 const theme=k=>(isGlow()?TL:isShow()?TS:TH0)[k];
 const coverShow=(st,A)=>[{x:0,y:0,w:A,h:1},{x:.07,y:.07,w:A-.14,h:.56},(w=>({x:(A-w)/2,y:.17,w,h:w/1.5}))(Math.min(A*.54,.66)),{x:A*.42,y:0,w:A*.58,h:1},{x:A/2-.23,y:.1,w:.46,h:.6,arch:1}][st];
 const coverN=()=>isShow()?5:6,coverSlot=(st,A)=>isShow()?coverShow(st%5,A):[{x:0,y:0,w:A,h:1},{x:0,y:0,w:A,h:.74},{x:A*.14,y:.11,w:A*.72,h:.57},{x:A*.42,y:0,w:A*.58,h:1},{x:0,y:0,w:A,h:1},{x:A*.16,y:.3,w:A*.68,h:.56}][st];
@@ -678,13 +682,16 @@ async function gopen(dir){
 }
 
 /* ================= ปุ่ม ================= */
+/* เลือกประเภทงานที่หน้าแรก ถ้าไม่ได้กดเลือก ดูจากชื่อโฟลเดอร์ให้ */
+var picked=false;const jobUI=()=>document.querySelectorAll('.jobs button').forEach(b=>{const on=b.dataset.j===$('job').value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+document.querySelectorAll('.jobs button').forEach(b=>b.onclick=()=>{picked=true;$('job').value=b.dataset.j;jobUI();prefs()});
 const leave=()=>!dirty||confirm('ยังไม่ได้บันทึกเล่มที่แก้ไว้ เปิดงานอื่นเลยไหม');
 $('local').onclick=async()=>{
   if(!window.showDirectoryPicker){$('msg').textContent='เบราว์เซอร์นี้ใช้ไม่ได้ กรุณาเปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์';return}
   let h;try{h=await showDirectoryPicker({id:'album-in',mode:'read'})}catch(e){if(e.name!=='AbortError')$('msg').textContent='เปิดโฟลเดอร์ไม่ได้: '+e.message;return}openDir(h)};
 $('gd').onclick=async()=>{try{if(!tok||Date.now()>tok.end)await login('');$('drive').hidden=false;gfind('')}catch(e){$('msg').textContent='ล็อกอิน Google ไม่สำเร็จ: '+e.message}};
 $('dform').onsubmit=e=>{e.preventDefault();gfind($('dq').value.trim())};
-$('other').onclick=()=>{if(leave()){dirty=false;run++;closeTray();$('app').hidden=true;$('intro').hidden=false}};
+$('other').onclick=()=>{if(leave()){dirty=false;run++;closeTray();$('app').hidden=true;$('intro').hidden=false;picked=false;jobUI()}};
 $('again').onclick=()=>photos.length&&make();
 $('undo').onclick=()=>{const b=past.pop();if(!b)return;book=b;$('size').value=sizeWas=b.size;$('style').value=b.style;$('job').value=b.job;luxo();closeTray();show();$('undo').disabled=!past.length};
 let sizeWas=$('size').value;$('size').onfocus=()=>sizeWas=$('size').value;
@@ -698,8 +705,8 @@ $('saveJ').onclick=()=>book&&save(false);$('saveP').onclick=()=>book&&save(true)
 addEventListener('keydown',e=>{if(e.key==='Escape')closeTray()});
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 const PF=['style','words','nums','job','size','pages','kinds','dense','paper','cross','out'],val=i=>$(i).type==='checkbox'?'checked':'value';
-function prefs(){try{localStorage.setItem('album',JSON.stringify({v:4,...Object.fromEntries(PF.map(i=>[i,$(i)[val(i)]]))}))}catch{}}
-try{const v=JSON.parse(localStorage.getItem('album')||'{}');if(v.v!==4){delete v.pages;delete v.style}for(const i of PF)if(i in v)$(i)[val(i)]=v[i]}catch{}sizeWas=$('size').value;luxo();
+function prefs(){try{localStorage.setItem('album',JSON.stringify({v:5,...Object.fromEntries(PF.map(i=>[i,$(i)[val(i)]]))}))}catch{}}
+try{const v=JSON.parse(localStorage.getItem('album')||'{}');if(v.v!==5){delete v.pages;delete v.style}for(const i of PF)if(i in v)$(i)[val(i)]=v[i]}catch{}sizeWas=$('size').value;luxo();jobUI();
 for(const i of['pages','kinds','dense','cross','out'])$(i).addEventListener('change',()=>{prefs();if(book&&i!=='out')status('ตั้งค่าใหม่แล้ว กด "สุ่มจัดเล่มใหม่" เพื่อใช้')});
 window.receive=h=>{if(busy||!leave())return false;openDir(h);return true};
 </script>
