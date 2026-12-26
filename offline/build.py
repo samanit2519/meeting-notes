@@ -37,7 +37,7 @@ pack = {'files': files, 'work64': b64(work.encode()), 'pages': {d: page(d) for d
 MP = re.search(r"MP_VER='([^']+)'", rd('photo/index.html')).group(1)
 s = st.replace('"Sarabun"', '"Studio Thai"').replace('../logo/logo.webp', 'data:image/webp;base64,' + files['logo.webp'][1]).replace('<html lang="th">', '<html lang="th" translate="no" class="notranslate">')
 s = once(s, '<title>1009 Studio</title>', '<title>1009 Studio ออฟไลน์</title><meta name="google" content="notranslate">')
-s = once(s, '<style>', '<style>' + font + '#face{font-size:13px;padding:5px 10px;border-color:#50555a}#star{padding:3px 16px;background:#141516;color:#a5a8aa;font-size:13px}#star[hidden]{display:none}')
+s = once(s, '<style>', '<style>' + font + '#nalbum,#nvideo{display:none}#face{font-size:13px;padding:5px 10px;border-color:#50555a}#star{padding:3px 16px;background:#141516;color:#a5a8aa;font-size:13px}#star[hidden]{display:none}')
 s = once(s, f'รุ่น {ver}</small>', f'ออฟไลน์ รุ่น {ver}</small>')
 i = s.index('<nav>'); j = s.index('</nav>', i) + 6
 W = 'https://samanit2519.github.io/meeting-notes/'

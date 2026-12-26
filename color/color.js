@@ -66,8 +66,31 @@ function autoTab(bm){
   if(nn>a.length/4*.04){const m=(nr+ng+nb)/3;[nr,ng,nb].forEach((v,i)=>wb[i]=Math.min(1.09,Math.max(.92,1+(m/v-1)*.6)))}
   return wb.map(w=>Float32Array.from({length:256},(_,i)=>cl((i/255*w-lo)/(up-lo))**g));
 }
+/* ปรับแสงพื้นฐานเอง: e=แสง (สตอป) c=คอนทราสต์ h=ไฮไลต์ s=ชาโดว์ t=โทนสี (-100 ถึง 100) แปลงเป็นตารางสีแบบเดียวกับพรีเซต */
+const BK=['e','c','h','s','t'],_bl=new Map();
+const hasBasic=o=>!!o&&BK.some(k=>+o[k]);
+function basicLut(o){
+  if(!hasBasic(o))return null;const key=BK.map(k=>+o[k]||0).join();let l=_bl.get(key);if(l)return l;
+  const ev=+o.e||0,con=(+o.c||0)/100,hi=(+o.h||0)/100,sh=(+o.s||0)/100,t=(+o.t||0)/100,gr=2**(.35*t),gb=2**(-.35*t),gn=lum(gr,1,gb),e=2**ev;
+  const n=33,d=new Float32Array(n*n*n*3),lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;let i=0;
+  for(let b=0;b<n;b++)for(let g=0;g<n;g++)for(let r=0;r<n;r++){
+    let c=[lin(r/32)*gr/gn*e,lin(g/32)/gn*e,lin(b/32)*gb/gn*e];
+    if(ev>0){const w=Math.min(1,ev*2);c=c.map(x=>x>.7?x+(.7+.3*(1-Math.exp((.7-x)/.3))-x)*w:x)}          // เพิ่มแสงแล้วส่วนสว่างไม่ขาวโพลนทันที
+    c=c.map(x=>{x=cl(x);return x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055});
+    const L=lum(...c),M=cl(L+con*1.4*(L-.5)*L*(1-L)+hi*.2*ss(.4,.8,L)*(1-.6*ss(.9,1,L))+sh*.2*(1-ss(.2,.6,L))*ss(0,.12,L));
+    if(M!==L){const k=L>.001?M/L:1;c=c.map(x=>cl(.5*x*k+.5*(x+M-L)))}d[i++]=c[0];d[i++]=c[1];d[i++]=c[2]}
+  l={n,d};if(_bl.size>40)_bl.delete(_bl.keys().next().value);_bl.set(key,l);return l;
+}
+const _o=[0,0,0];
+function lutAt(P,r,g,b){
+  const n=P.n,d=P.d,m=n-1,R=r*m,G=g*m,B=b*m,ri=R>=m?m-1:R|0,gi=G>=m?m-1:G|0,bi=B>=m?m-1:B|0,fr=R-ri,fg=G-gi,fb=B-bi,Y=n*3,Z=n*n*3;let p=(ri+(gi+bi*n)*n)*3;
+  const w0=(1-fg)*(1-fb),w1=fg*(1-fb),w2=(1-fg)*fb,w3=fg*fb,e=1-fr;
+  for(let c=0;c<3;c++,p++)_o[c]=w0*(d[p]*e+d[p+3]*fr)+w1*(d[p+Y]*e+d[p+Y+3]*fr)+w2*(d[p+Z]*e+d[p+Z+3]*fr)+w3*(d[p+Z+Y]*e+d[p+Z+Y+3]*fr);
+}
 /* a = พิกเซล RGBA · A = ตารางออโต้ · P = พรีเซต · k = ความเข้มพรีเซต 0-1 */
-function applyColor(a,A,P,k){
+function applyColor(a,A,P,k,B){     // B = ปรับแสงเอง ทำหลังออโต้ ก่อนพรีเซต
+  if(B){for(let i=0;i<a.length;i+=4){lutAt(B,A?A[0][a[i]]:a[i]/255,A?A[1][a[i+1]]:a[i+1]/255,A?A[2][a[i+2]]:a[i+2]/255);let r=_o[0],g=_o[1],b=_o[2];
+    if(P&&k){lutAt(P,r,g,b);r+=(_o[0]-r)*k;g+=(_o[1]-g)*k;b+=(_o[2]-b)*k}a[i]=r*255+.5;a[i+1]=g*255+.5;a[i+2]=b*255+.5}return}
   const n=P?.n,d=P?.d,m=n-1;
   for(let i=0;i<a.length;i+=4){
     let r=A?A[0][a[i]]:a[i]/255,g=A?A[1][a[i+1]]:a[i+1]/255,b=A?A[2][a[i+2]]:a[i+2]/255;
