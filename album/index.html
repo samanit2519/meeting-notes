@@ -72,8 +72,8 @@ summary{cursor:pointer;font-size:14px;margin-bottom:8px}.cam{display:grid;grid-t
   <p id="lead">เลือกโฟลเดอร์รูปของงาน โปรแกรมเรียงตามเวลาที่ถ่ายตั้งแต่ต้นงานจนจบงาน แล้วจัดลงหน้าให้เป็นเล่ม</p>
   <p class="ask" id="askj">งานอะไร</p>
   <div class="jobs" role="group" aria-labelledby="askj"><button data-j="wed">งานแต่ง</button><button data-j="ord">งานบวช</button><button data-j="fun">งานศพ</button><button data-j="evt">งานอีเวนต์</button><button data-j="any">ไม่ระบุ</button></div>
+  <div id="vstart" hidden><label for="vpick" class="ask">ใส่กี่รูป</label><select id="vpick"><option value="20">สุ่มให้ 20 รูป</option><option value="50" selected>สุ่มให้ 50 รูป</option><option value="100">สุ่มให้ 100 รูป</option><option value="0">โชว์ทั้งหมด แล้วเลือกเอง</option><option value="-1">ใส่ทุกรูป</option></select></div>
   <p class="ask">รูปอยู่ที่ไหน</p>
-  <div id="vstart" hidden><label for="vpick">รูปที่จะใส่ในวิดีโอ</label><select id="vpick"><option value="20">สุ่มให้ 20 รูป</option><option value="50" selected>สุ่มให้ 50 รูป</option><option value="100">สุ่มให้ 100 รูป</option><option value="0">โชว์ทั้งหมด แล้วเลือกเอง</option><option value="-1">ใส่ทุกรูป</option></select></div>
   <div class="src"><button id="local" class="main">เลือกจากเครื่อง / External</button><button id="gd">เลือกจาก Google Drive</button></div>
   <p id="msg" class="dim">รูปต้นฉบับไม่ถูกแก้ ไม่ถูกลบ และไม่ถูกส่งออกไปไหน</p>
   <div id="drive" hidden>
