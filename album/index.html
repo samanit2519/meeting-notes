@@ -52,7 +52,7 @@ summary{cursor:pointer;font-size:14px;margin-bottom:8px}.cam{display:grid;grid-t
 </head>
 <body>
 <div id="intro">
-  <h1>1009 Studio</h1><p class="sub">พันเก้า สตูดิโอ · ทำอัลบัม · รุ่น 1</p>
+  <h1>1009 Studio</h1><p class="sub">พันเก้า สตูดิโอ · ทำอัลบัม · รุ่น 2</p>
   <p>เลือกโฟลเดอร์รูปของงาน โปรแกรมเรียงตามเวลาที่ถ่ายตั้งแต่ต้นงานจนจบงาน แล้วจัดลงหน้าให้เป็นเล่ม</p>
   <div class="src"><button id="local" class="main">เลือกจากเครื่อง / External</button><button id="gd">เลือกจาก Google Drive</button></div>
   <p id="msg" class="dim">รูปต้นฉบับไม่ถูกแก้ ไม่ถูกลบ และไม่ถูกส่งออกไปไหน</p>
@@ -62,7 +62,7 @@ summary{cursor:pointer;font-size:14px;margin-bottom:8px}.cam{display:grid;grid-t
   </div>
 </div>
 <div id="app" hidden>
-  <div id="stat"><span id="status" role="status"></span><b>ทำอัลบัม · รุ่น 1</b><progress id="prog" value="0" max="1"></progress></div>
+  <div id="stat"><span id="status" role="status"></span><b>ทำอัลบัม · รุ่น 2</b><progress id="prog" value="0" max="1"></progress></div>
   <aside>
     <label>ชื่อบนปก<input id="title" type="text"></label>
     <label>บรรทัดรองบนปก<input id="sub" type="text"></label>
@@ -323,14 +323,14 @@ async function make(){
     }
     units.forEach((u,i)=>{const g=win?.got[i];if(g){u.t=g.t.id;u.ph=g.v.ph}});
     const cv=[...photos].filter(p=>p.faces).sort((a,b)=>coverFit(b)-coverFit(a)),pool=cv.length?cv.slice(0,4):[picks[0]],front=pool[rnd(pool.length)];
-    push();book={units,cover:newCover(front),back:{ph:picks.at(-1)}};show();
+    push();book={units,cover:newCover(front),back:{ph:[...new Set([...picks.slice(-3),...photos.slice(-3)])].slice(0,3).sort((a,b)=>a.i-b.i),st:rnd(5),fo:[]}};show();
     const n=new Set(units.flatMap(u=>u.ph)).size,nf=det===null?' · โหลดตัวดูหน้าคนไม่ได้ จึงจัดโดยไม่ดูหน้าคน':'';
     status(`จัดเสร็จ ${P} หน้า ไม่รวมปก ใช้ ${n} จาก ${photos.length} รูป เรียงตามเวลาถ่าย`+less+note+nf,1);
   }catch(e){console.error(e);status('จัดเล่มไม่สำเร็จ: '+e.message)}
   finally{if(my===run)setBusy(false)}
 }
 const coverFit=p=>good(p)+(p.ar>1?.6:0)+(p.faces.length>=1&&p.faces.length<=4?1:0);
-const snap=b=>({units:b.units.map(u=>({...u,ph:[...u.ph],fo:u.fo&&[...u.fo]})),cover:{...b.cover},back:{...b.back},size:$('size').value});
+const snap=b=>({units:b.units.map(u=>({...u,ph:[...u.ph],fo:u.fo&&[...u.fo]})),cover:{...b.cover},back:{...b.back,ph:[...b.back.ph],fo:[...b.back.fo]},size:$('size').value});
 function push(){if(book){past.push(snap(book));if(past.length>30)past.shift();$('undo').disabled=busy;dirty=true}}
 
 /* ================= วาดหน้า ================= */
@@ -347,6 +347,9 @@ function list(){const L=[{k:'cover'}];for(const u of book.units)for(let s=0;s<u.
 /* ปก 4 ประเภทงาน ประเภทละ 5 แบบ */
 const TH={wed:{bg:'#fbf3f0',ink:'#6a4545',ac:'#c99a8c'},ord:{bg:'#fbf2da',ink:'#5b3d10',ac:'#c2902a'},fun:{bg:'#e9e9e7',ink:'#2b2b2b',ac:'#8b8b8b',gray:1},evt:{bg:'#17243b',ink:'#ffffff',ac:'#f2b632'}};
 const coverSlot=(st,A)=>[{x:0,y:0,w:A,h:1},{x:0,y:0,w:A,h:.74},{x:A*.14,y:.11,w:A*.72,h:.57},{x:A*.42,y:0,w:A*.58,h:1},{x:0,y:0,w:A,h:1}][st];
+/* ปกหลัง 5 แบบ รูปเล็กจากท้ายงาน โทนสีตามปกหน้า */
+const backSlots=(st,A)=>{const row=(n,mx)=>{const g=.025,w=Math.min(mx,(A-.2-g*(n-1))/n),h=w/1.5,x=(A-w*n-g*(n-1))/2;return Array.from({length:n},(_,i)=>({x:x+i*(w+g),y:.32-h/2,w,h}))};
+  return st===0?[{x:A/2-.21,y:.18,w:.42,h:.28}]:st===1?row(2,.44):st===2?row(3,.4):st===3?[{x:0,y:0,w:A,h:.52}]:[0,1,2].map(i=>({x:0,y:i*(1/3),w:A*.42,h:1/3-(i<2?.008:0)}))};
 const newCover=ph=>{const j=$('job').value;return{ph,st:rnd(5),th:j==='any'?['wed','ord','evt'][rnd(3)]:j}};
 /* ชื่อบนปก ยาวเกินบรรทัดก็ตัดเป็นสองบรรทัดที่ช่องว่าง */
 function titles(g,A,H,cx,cy,max,T){
@@ -357,7 +360,7 @@ function titles(g,A,H,cx,cy,max,T){
 }
 async function paint(cv,q,get){
   const g=cv.getContext('2d'),W=cv.width,H=cv.height,A=W/H,paper=$('paper').value;g.imageSmoothingQuality='high';
-  const want=q.k==='cover'?[book.cover.ph]:q.k==='back'?[book.back.ph]:q.u.ph,bms=await Promise.all(want.map(get));
+  const want=q.k==='cover'?[book.cover.ph]:q.k==='back'?backOf(A).map(x=>x.p):q.u.ph,bms=await Promise.all(want.map(get));
   g.setTransform(1,0,0,1,0,0);g.fillStyle=paper;g.fillRect(0,0,W,H);
   if(q.k==='cover'){
     const c=book.cover,T=TH[c.th],s=coverSlot(c.st,A);g.fillStyle=T.bg;g.fillRect(0,0,W,H);if(T.gray)g.filter='grayscale(1)';slotDraw(g,bms[0],c.ph,s,c.fo,H);g.filter='none';
@@ -368,9 +371,12 @@ async function paint(cv,q,get){
     else if(c.st===3){line(.03,.04,A*.42-.06,.92);titles(g,A,H,A*.21,.49,W*.42-H*.11,T)}
     else{const w=A*.74,x=A*.13;g.fillStyle=T.bg;g.globalAlpha=.94;g.fillRect(x*H,H*.7,w*H,H*.23);g.globalAlpha=1;line(x+.012,.712,w-.024,.206);titles(g,A,H,A/2,.815,w*H*.9,T)}
   }else if(q.k==='back'){
-    const T=TH[book.cover.th],s={x:A/2-.21,y:.24,w:.42,h:.28};g.fillStyle=T.bg;g.fillRect(0,0,W,H);if(T.gray)g.filter='grayscale(1)';slotDraw(g,bms[0],book.back.ph,s,book.back.fo,H);g.filter='none';
-    if(logo.naturalWidth){const h=H*.13,w=h*logo.naturalWidth/logo.naturalHeight;g.drawImage(logo,W/2-w/2,H*.66,w,h)}
-    g.fillStyle=T.ink;g.textAlign='center';text(g,'1009 Studio',W/2,H*.855,H*.032,1,W*.8);text(g,'พันเก้า สตูดิโอ',W/2,H*.9,H*.027,0,W*.8);
+    const T=TH[book.cover.th],st=book.back.st,cx=(st===4?A*.71:A/2)*H,max=(st===4?A*.52:A*.8)*H,y=st===4?.33:.575;g.fillStyle=T.bg;g.fillRect(0,0,W,H);
+    if(T.gray)g.filter='grayscale(1)';backOf(A).forEach((x,k)=>slotDraw(g,bms[k],x.p,x.s,book.back.fo[k],H));g.filter='none';
+    if(st===3){g.fillStyle=T.ac;g.fillRect(0,H*.52,W,H*.007)}
+    if(logo.naturalWidth){const h=H*.14,w=h*logo.naturalWidth/logo.naturalHeight;g.drawImage(logo,cx-w/2,H*y,w,h)}
+    g.fillStyle=T.ink;g.textAlign='center';g.textBaseline='alphabetic';text(g,'1009 Studio',cx,H*(y+.2),H*.042,1,max);text(g,'พันเก้า สตูดิโอ',cx,H*(y+.25),H*.032,0,max);
+    g.fillStyle=T.ac;g.fillRect(cx-H*.05,H*(y+.275),H*.1,Math.max(1,H*.0028));g.fillStyle=T.ink;text(g,'โทร '+PHONE,cx,H*(y+.325),H*.034,0,max);
   }else{
     const t=byId.get(q.u.t);g.translate(-q.s*W,0);
     if(t.fade){slotDraw(g,bms[0],q.u.ph[0],{x:0,y:0,w:A,h:1},null,H);g.globalAlpha=.8;g.fillStyle=paper;g.fillRect(0,0,W,H);g.globalAlpha=1}
@@ -378,6 +384,9 @@ async function paint(cv,q,get){
   }
   bms.forEach(b=>b?.close?.());
 }
+const PHONE='095-410-0009';
+/* รูปบนปกหลัง งานที่มีรูปน้อยกว่าช่องใช้รูปเดิมซ้ำ */
+function backOf(A){const B=book.back,S=backSlots(B.st,A);while(B.ph.length<S.length)B.ph.push(B.ph[0]);return S.map((s,k)=>({s,p:B.ph[k]}))}
 const small=p=>createImageBitmap(p.th);
 let io;
 function show(){
@@ -392,8 +401,7 @@ const cvs=f=>[...document.querySelectorAll('.sheet canvas')].filter(c=>f(c.q)),f
 function tools(q){
   const d=el('div',null,'pg'),b=(t,f)=>{const x=el('button',t);x.onclick=()=>{push();f();closeTray();show()};d.append(x);return x};
   d.append(el('span',q.k==='cover'?'ปกหน้า':q.k==='back'?'ปกหลัง':q.u.span===2?`หน้า ${q.no}-${q.no+1} พาดคู่`:`หน้า ${q.no}`));
-  if(q.k==='back')return d;
-  b('เปลี่ยนแบบ',()=>{if(q.k==='cover'){book.cover.st=(book.cover.st+1)%5;delete book.cover.fo}else relay(q.u)});
+  b('เปลี่ยนแบบ',()=>{if(q.k==='cover'){book.cover.st=(book.cover.st+1)%5;delete book.cover.fo}else if(q.k==='back'){book.back.st=(book.back.st+1)%5;book.back.fo=[]}else relay(q.u)});
   if(q.k==='in'){const u=q.u,max=u.span===2?3:5;
     b('+ รูป',()=>{const p=spare(u);if(p){u.ph.push(p);relay(u)}}).disabled=u.ph.length>=max||!spare(u);
     b('− รูป',()=>{const w=u.ph.reduce((a,p)=>good(p)<good(a)?p:a);u.ph=u.ph.filter(p=>p!==w);relay(u)}).disabled=u.ph.length<2}
@@ -411,11 +419,11 @@ function spare(u){const s=used(),i=u.ph.map(p=>p.i),lo=Math.min(...i),hi=Math.ma
 /* ================= กดเปลี่ยนรูป ลากเลื่อนรูป ================= */
 function hit(c,e){
   const r=c.getBoundingClientRect(),q=c.q,A=c.width/c.height,H=r.height,x=(e.clientX-r.left)/H+(q.s||0)*A,y=(e.clientY-r.top)/H;
-  const S=q.k==='cover'?[coverSlot(book.cover.st,A)]:q.k==='back'?[{x:A/2-.21,y:.24,w:.42,h:.28}]:byId.get(q.u.t).at(A);
+  const S=q.k==='cover'?[coverSlot(book.cover.st,A)]:q.k==='back'?backSlots(book.back.st,A):byId.get(q.u.t).at(A);
   for(let k=S.length-1;k>=0;k--){const s=S[k];if(x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h)return{q,k,s,H}}
 }
-const ref=h=>h.q.k==='in'?{get p(){return h.q.u.ph[h.k]},set p(v){h.q.u.ph[h.k]=v},get fo(){return h.q.u.fo?.[h.k]},set fo(v){(h.q.u.fo??=[])[h.k]=v}}
-  :{get p(){return book[h.q.k].ph},set p(v){book[h.q.k].ph=v},get fo(){return book[h.q.k].fo},set fo(v){book[h.q.k].fo=v}};
+const ref=h=>{const o=h.q.k==='in'?h.q.u:book[h.q.k];if(h.q.k==='cover')return o0(o);return{get p(){return o.ph[h.k]},set p(v){o.ph[h.k]=v},get fo(){return o.fo?.[h.k]},set fo(v){(o.fo??=[])[h.k]=v}}};
+const o0=o=>({get p(){return o.ph},set p(v){o.ph=v},get fo(){return o.fo},set fo(v){o.fo=v}});
 function hook(c){
   let d=null;
   c.onpointerdown=e=>{const h=hit(c,e);if(h){d={h,x:e.clientX,y:e.clientY,on:false};if(e.pointerType==='mouse')c.setPointerCapture(e.pointerId)}};
