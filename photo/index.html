@@ -77,22 +77,23 @@ section h2 select{font-size:14px;padding:4px 8px;margin-left:12px}
     <span class="grow"></span>
     <span id="picked" role="status"></span>
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
+    <button id="nohost" disabled>เลือกที่ไม่ใช่เจ้าภาพทั้งหมด</button>
     <button id="guest" disabled>ส่งออกรูปแขก 0 รูป</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
   <div id="sort"></div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><b>1009 Studio คัดรูป · รุ่น 13</b></span></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><b>1009 Studio คัดรูป · รุ่น 14</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 13</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 14</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
   </div>
-  <p class="help" id="help" hidden>แยกกองให้ก่อน ในแต่ละกองรูปซ้ำอยู่แถวเดียวกัน · อยู่ผิดกอง: กด "ขยาย" แล้วเปลี่ยนกอง หรือย้ายทั้งแถว · ติ๊ก "เจ้าภาพ" = ไม่ส่งให้แขก ไม่ติ๊ก = รูปแขก · วงแดง = คนที่หลับตา · มุมเขียวมีดาว = รูปที่โปรแกรมแนะนำในกลุ่ม · กรอบส้ม = เลือกแล้ว (กด "เลือก ★ ทั้งหมด" เพื่อเลือกทีเดียว) · คีย์บอร์ด: ลูกศร = เลื่อน, Space = เลือก, Enter = ขยายและซูมหน้าคน, Esc = ปิดรูปใหญ่</p>
+  <p class="help" id="help" hidden>แยกกองให้ก่อน ในแต่ละกองรูปซ้ำอยู่แถวเดียวกัน · อยู่ผิดกอง: กด "ขยาย" แล้วเปลี่ยนกอง หรือย้ายทั้งแถว · ติ๊ก "เจ้าภาพ" = ไม่ส่งให้แขก ไม่ติ๊ก = รูปแขก · ติ๊กเจ้าภาพเสร็จแล้วกด "เลือกที่ไม่ใช่เจ้าภาพทั้งหมด" ได้รูปแขกทีเดียว · วงแดง = คนที่หลับตา · มุมเขียวมีดาว = รูปที่โปรแกรมแนะนำในกลุ่ม · กรอบส้ม = เลือกแล้ว (กด "เลือก ★ ทั้งหมด" เพื่อเลือกทีเดียว) · คีย์บอร์ด: ลูกศร = เลื่อน, Space = เลือก, Enter = ขยายและซูมหน้าคน, Esc = ปิดรูปใหญ่</p>
   <div id="list"></div>
 </main>
 <div id="view" role="dialog" aria-label="ดูรูปใหญ่">
@@ -435,6 +436,16 @@ function pickStars(){
   }
   save();render();starBtn();
 }
+/* เลือกทุกรูปที่ไม่ได้ติ๊กเจ้าภาพ ในกองที่เปิดดูอยู่ กดซ้ำเพื่อยกเลิก (ยกเลิกเฉพาะที่ปุ่มนี้เลือกให้ ถ้ายังจำได้) */
+let added=[];
+const guests=()=>photos.filter(p=>!p.host&&(!view||pileOf(p)===view));
+function pickGuests(){
+  const g=guests(),off=g.every(p=>p.sel),where=view?`ในกอง${PILE[view].replace(/ \(.*/,'')}`:'ทุกกอง';
+  if(off){const a=added.filter(p=>g.includes(p)&&p.sel),l=a.length?a:g;for(const p of l)p.sel=false;added=added.filter(p=>!l.includes(p));status(`ยกเลิกที่เลือกไว้แล้ว ${l.length} รูป`)}
+  else{const l=g.filter(p=>!p.sel);for(const p of l)p.sel=true;added=[...added.filter(p=>p.sel&&!l.includes(p)),...l];status(`เลือกรูปที่ไม่ใช่เจ้าภาพให้แล้ว ${g.length} รูป (${where}) รวมรูปซ้ำ หลับตา และเบลอด้วย รูปไหนไม่เอากดที่รูปเพื่อเอาออก`)}
+  auto=auto.filter(p=>p.sel);save();keep(render);starBtn();
+}
+$('nohost').onclick=pickGuests;
 function toggle(p){
   p.sel=!p.sel;paint(p);count();auto=auto.filter(q=>q!==p);starBtn();save();
 }
@@ -443,6 +454,7 @@ function save(){
 }
 function count(){
   document.querySelectorAll('.allone,.hostall').forEach(b=>b.up());
+  const gs=guests();$('nohost').disabled=!gs.length;$('nohost').textContent=gs.length&&gs.every(p=>p.sel)?`ยกเลิกที่ไม่ใช่เจ้าภาพ ${gs.length} รูป`:`เลือกที่ไม่ใช่เจ้าภาพทั้งหมด ${gs.length} รูป`;
   const l=photos.filter(p=>p.sel),n=l.length,g=l.filter(p=>!p.host).length;
   $('picked').textContent=photos.length?`เลือกแล้ว ${n} จาก ${photos.length} รูป`:'';
   $('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=!n;$('guest').textContent=`ส่งออกรูปแขก ${g} รูป`;$('guest').disabled=!g;
