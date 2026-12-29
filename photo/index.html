@@ -30,13 +30,14 @@ section{margin-bottom:14px;padding:10px 12px 12px;background:var(--panel);border
 section h2 button{margin-left:12px;padding:4px 12px;font-size:14px}
 section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
-.ph{position:relative;height:var(--h,340px);min-width:90px;background:#111;border:4px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;padding:0}
+.ph{position:relative;height:var(--h,340px);min-width:90px;background:#111;border:9px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;padding:0}
 .ph img{height:100%;display:block}
 .ring{position:absolute;transform:translate(-50%,-50%);aspect-ratio:.85;border:3px solid var(--red);border-radius:50%;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;pointer-events:none}
-.ph.sel{border-color:var(--pick)}
-.ph.sel::after{content:"✓";position:absolute;top:4px;left:4px;width:28px;height:28px;line-height:28px;text-align:center;background:var(--pick);color:#1d1f21;font-weight:700;border-radius:50%}
+.ph.sel{border-color:#ff8a00}
+.ph.sel::after{content:"✓";position:absolute;bottom:6px;left:6px;width:44px;height:44px;line-height:44px;text-align:center;background:#ff8a00;color:#1d1f21;font-size:28px;font-weight:700;border-radius:50%;box-shadow:0 0 0 2px #fff}
+#picked{font-size:20px;font-weight:700;color:#ffa133;white-space:nowrap}
 .ph{scroll-margin:130px 0 60px}
-.ph.best::before{content:"★";position:absolute;top:4px;left:36px;width:28px;height:28px;line-height:27px;text-align:center;background:#000b;color:var(--pick);font-size:19px;border-radius:50%}
+.ph.best::before{content:"★";position:absolute;top:0;left:0;width:74px;height:74px;padding:3px 0 0 9px;background:#39ff14;color:#0b2a05;font-size:30px;line-height:36px;text-align:left;clip-path:polygon(0 0,100% 0,0 100%)}
 .help{font-size:13px;color:var(--dim);margin:0 0 12px}
 .zoom{position:absolute;top:4px;right:4px;padding:2px 9px;font-size:13px;background:#000a;border-color:#fff5}
 .tags{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
@@ -53,6 +54,14 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
 #view img{max-width:100%;max-height:100%;object-fit:contain}
 #view .bar{padding:10px 16px;background:var(--panel)}
 #vtags{display:flex;gap:6px}#vtags b{padding:0 12px;border-radius:4px;line-height:28px;font-size:14px}
+#sort{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+#sort button{font-size:15px;padding:5px 14px;border-radius:99px}#sort button.on{background:var(--pick);border-color:var(--pick);color:#1d1f21;font-weight:700}
+#tip{font-size:14px;color:var(--pick);margin-left:6px}
+.pile{font-size:21px;margin:22px 0 10px}.pile:first-child{margin-top:0}
+select{font:inherit;color:var(--text);background:#3a3e42;border:1px solid #50555a;border-radius:6px;padding:7px 10px}
+section h2 select{font-size:14px;padding:4px 8px;margin-left:12px}
+.host{position:absolute;right:4px;top:38px;padding:3px 10px;font-size:14px;background:#000a;border-color:#fff5}
+.host::before{content:"☐ "}.host.on::before{content:"☑ "}.host.on{background:#8a4f00;border-color:#ffc46b;font-weight:700}
 .cnt{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}.cnt b{color:var(--pick)}
 </style>
 </head>
@@ -66,21 +75,24 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
     <label>เตือนหลับตา: น้อย <input id="sE" type="range" min="0" max="100" value="50"> มาก</label>
     <label><input id="only" type="checkbox"> ดูเฉพาะที่เลือก</label>
     <span class="grow"></span>
+    <span id="picked" role="status"></span>
     <button id="stars" disabled>เลือก ★ ทั้งหมด</button>
+    <button id="guest" disabled>ส่งออกรูปแขก 0 รูป</button>
     <button id="export" class="main" disabled>ส่งออก 0 รูป</button>
   </div>
-  <div class="line"><div id="status" role="status"></div><span class="side"><b>1009 Studio คัดรูป · รุ่น 12</b></span></div>
+  <div id="sort"></div>
+  <div class="line"><div id="status" role="status"></div><span class="side"><b>1009 Studio คัดรูป · รุ่น 13</b></span></div>
   <progress id="prog" value="0" max="1"></progress>
 </header>
 <main>
   <div id="intro">
     <h1>1009 Studio</h1>
-    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 12</p>
+    <p class="sub">พันเก้า สตูดิโอ · โปรแกรมคัดรูป · รุ่น 13</p>
     <p>เลือกโฟลเดอร์รูป โปรแกรมจะจัดรูปที่คล้ายกันเป็นกลุ่ม และติดแถบเตือนรูปหลับตา (แดง) กับรูปเบลอ (ดำ)</p>
     <button id="open" class="main">เลือกโฟลเดอร์รูป</button>
     <p id="msg">รูปอยู่ในเครื่องตลอด ไม่ถูกส่งไปไหน และไม่มีการลบรูป</p>
   </div>
-  <p class="help" id="help" hidden>วงแดง = คนที่หลับตา · ★ = รูปที่โปรแกรมคิดว่าดีที่สุดในกลุ่ม (กด "เลือก ★ ทั้งหมด" เพื่อเลือกทีเดียว) · คีย์บอร์ด: ลูกศร = เลื่อน, Space = เลือก, Enter = ขยายและซูมหน้าคน, Esc = ปิดรูปใหญ่</p>
+  <p class="help" id="help" hidden>แยกกองให้ก่อน ในแต่ละกองรูปซ้ำอยู่แถวเดียวกัน · อยู่ผิดกอง: กด "ขยาย" แล้วเปลี่ยนกอง หรือย้ายทั้งแถว · ติ๊ก "เจ้าภาพ" = ไม่ส่งให้แขก ไม่ติ๊ก = รูปแขก · วงแดง = คนที่หลับตา · มุมเขียวมีดาว = รูปที่โปรแกรมแนะนำในกลุ่ม · กรอบส้ม = เลือกแล้ว (กด "เลือก ★ ทั้งหมด" เพื่อเลือกทีเดียว) · คีย์บอร์ด: ลูกศร = เลื่อน, Space = เลือก, Enter = ขยายและซูมหน้าคน, Esc = ปิดรูปใหญ่</p>
   <div id="list"></div>
 </main>
 <div id="view" role="dialog" aria-label="ดูรูปใหญ่">
@@ -88,6 +100,8 @@ section h2{font-size:14px;font-weight:400;color:var(--dim);margin:0 0 8px}
   <div class="bar">
     <button id="vprev">← ก่อนหน้า</button><button id="vnext">ถัดไป →</button>
     <button id="vsel" class="main">เลือก</button>
+    <button id="vhost" class="host" style="position:static;font-size:16px;padding:7px 14px"></button>
+    <label>กอง <select id="vpile"></select></label>
     <span id="vcnt" class="cnt"></span><span id="vname"></span><span id="vtags"></span><span class="grow"></span>
     <button id="vclose">ปิด</button>
   </div>
@@ -100,14 +114,14 @@ const CFG=Object.assign({
   wasm:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`,
   model:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
 },window.CFG_OVERRIDE||{});
-const OUT='คัดแล้ว',OUT2='แต่งแล้ว';
+const OUT='คัดแล้ว',OUT2='แต่งแล้ว',OUT3='รูปแขก';
 const IMG=/\.(jpe?g|png|webp)$/i, RAW=/\.(cr2|cr3|nef|arw|raf|orf|rw2|dng|pef|srw)$/i;
 let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
 let lock=null;
 async function awake(on){try{if(on)lock??=await navigator.wakeLock?.request('screen');else{lock?.release();lock=null}}catch{lock=null}}
 document.addEventListener('visibilitychange',()=>{if(lock?.released)lock=null;if(!document.hidden&&busy)awake(true)});
 let busy=false;
-let root,photos=[],raws=new Map(),order=[],run=0,cur=-1,vurl,eyeNote='',auto=[],ready=false,singles=[];
+let root,photos=[],raws=new Map(),order=[],run=0,cur=-1,vurl,eyeNote='',auto=[],ready=false;
 const stem=p=>p.replace(/\.[^.]+$/,'').toLowerCase();
 const _tq=[],_tc=new MessageChannel();_tc.port1.onmessage=()=>_tq.shift()?.();
 /* ไม่ใช้ setTimeout เพราะเบราว์เซอร์จะหน่วงมากเมื่อสลับไปแท็บอื่น */
@@ -123,14 +137,14 @@ async function pick(){
 async function walk(dir,path,out){
   for await(const [name,h] of dir.entries()){
     if(name.startsWith('.'))continue;
-    if(h.kind==='directory'){if(!name.startsWith(OUT)&&!name.startsWith(OUT2))await walk(h,path+name+'/',out)}
+    if(h.kind==='directory'){if(!name.startsWith(OUT)&&!name.startsWith(OUT2)&&!name.startsWith(OUT3))await walk(h,path+name+'/',out)}
     else out.push({name,h,path:path+name});
   }
 }
 async function openDir(h){
   const my=++run;root=h;
   photos.forEach(p=>p.url&&URL.revokeObjectURL(p.url));
-  photos=[];raws=new Map();order=[];eyeNote='';auto=[];ready=false;starBtn();$('list').textContent='';
+  photos=[];raws=new Map();order=[];eyeNote='';auto=[];ready=false;view='';starBtn();$('list').textContent='';
   $('intro').hidden=true;$('top').hidden=$('help').hidden=false;$('only').checked=false;
   status('กำลังอ่านรายชื่อไฟล์…',0);
   busy=true;awake(true);
@@ -139,6 +153,7 @@ async function openDir(h){
   const list=all.filter(f=>IMG.test(f.name));
   let saved=[];try{saved=JSON.parse(localStorage.getItem('pick:'+h.name)||'[]')}catch{}
   saved=new Set(saved);
+  let mk={};try{mk=JSON.parse(localStorage.getItem('mark:'+h.name)||'{}')}catch{}
   if(!list.length){status(raws.size?'พบแต่ไฟล์ RAW โปรแกรมนี้อ่านได้เฉพาะ JPG, PNG, WebP':'ไม่พบรูป JPG, PNG หรือ WebP ในโฟลเดอร์นี้',0);count();busy=false;awake(false);return}
   let done=0,next=0,bad=0;const good=[],t0=performance.now();
   await Promise.all(Array.from({length:4},async()=>{
@@ -153,10 +168,11 @@ async function openDir(h){
   }));
   if(my!==run)return;
   photos=good.sort((a,b)=>a.time-b.time||a.path.localeCompare(b.path,undefined,{numeric:true}));
+  const hs=new Set(mk.host||[]);for(const p of photos){p.host=hs.has(p.path);p.pile=mk.pile?.[p.path]||''}
   render();
   await eyes(my);
   if(my!==run)return;
-  ready=true;starBtn();busy=false;awake(false);
+  ready=true;boothAll();keep(render);starBtn();busy=false;awake(false);
   status(`เสร็จแล้ว ${photos.length} รูป`+(bad?` อ่านไม่ได้ ${bad} รูป`:'')+(eyeNote?' '+eyeNote:''),1);
 }
 
@@ -193,10 +209,11 @@ async function analyse(f){
   const [,x]=canvas(W,H);x.drawImage(bm,0,0);
   const sharp=sharpness(x.getImageData(0,0,W,H).data,W,H);
   const [tc,tx]=canvas(Math.max(1,Math.round(W*720/H)),720);tx.imageSmoothingQuality='high';tx.drawImage(bm,0,0,tc.width,720);
+  const [,bx]=canvas(BG,BG);bx.imageSmoothingQuality='high';bx.drawImage(tc,0,0,BG,BG);const bg=bx.getImageData(0,0,BG,BG).data;
   const [,sx]=canvas(16,16);sx.imageSmoothingQuality='high';sx.drawImage(tc,0,0,16,16);
   bm.close();
   const blob=await tc.convertToBlob({type:'image/jpeg',quality:.8});
-  return{...f,time:t??file.lastModified,exif:t!=null,sharp,feat:feature(sx.getImageData(0,0,16,16).data),url:URL.createObjectURL(blob),eye:0};
+  return{...f,bg,ar:W/H,time:t??file.lastModified,exif:t!=null,sharp,feat:feature(sx.getImageData(0,0,16,16).data),url:URL.createObjectURL(blob),eye:0};
 }
 function feature(d){
   const v=new Float32Array(768);
@@ -271,9 +288,9 @@ function scan(det,bm){
 const isBlur=p=>p.sharp<30*Math.pow(8,(+$('sB').value-50)/50);
 const shut=v=>v>.45-(+$('sE').value-50)/50*.25,isEye=p=>shut(p.eye);
 
-function groups(){
+function groups(list){
   const k=(+$('sG').value-50)/50*.2,out=[];
-  for(const p of photos){
+  for(const p of list){
     const g=out[out.length-1];
     const ok=g&&g.slice(-3).some(q=>{
       const s=sim(p.feat,q.feat),dt=p.exif&&q.exif?Math.abs(p.time-q.time)/1000:null;
@@ -291,31 +308,101 @@ function star(g){
   const best=ok.length?ok.reduce((a,b)=>score(b)>score(a)?b:a):null;
   for(const p of g){p.best=p===best;paint(p)}
 }
-function render(){
-  const all=groups();for(const g of all)for(const p of g){p.grp=g;p.el=null}
-  const only=$('only').checked,gs=all.map(g=>only?g.filter(p=>p.sel):g).filter(g=>g.length);
-  const multi=only?gs:gs.filter(g=>g.length>1),single=only?[]:gs.filter(g=>g.length===1).flat();
-  order=[...multi.flat(),...single];
-  const box=$('list');box.textContent='';
-  multi.forEach((g,i)=>box.append(row(`กลุ่ม ${i+1} · ${g.length} รูป`,g)));
-  singles=single;
-  if(single.length){
-    const s=row(`รูปเดี่ยว ไม่คล้ายรูปอื่น · ${single.length} รูป`,single),b=document.createElement('button');
-    b.id='allone';b.onclick=()=>{const on=singles.some(p=>!p.sel);for(const p of singles){p.sel=on;paint(p)}auto=auto.filter(p=>p.sel);starBtn();count();save()};
-    s.firstChild.append(b);box.append(s);
+/* ---------- แยกกอง: หน้าบูธ / กลุ่มใหญ่ / กลุ่มเล็ก / คนเดียว ---------- */
+const BG=24,PILE={b:'หน้าบูธ',g:'กลุ่มใหญ่ (7 คนขึ้นไป)',s:'กลุ่มเล็ก (2-6 คน)',1:'คนเดียว',0:'ไม่เห็นหน้าคน'},ORDER=['b','g','s','1','0'];
+let view='';
+/* คนหลักในรูป: ไม่นับหน้าเล็กๆ ที่ติดอยู่ฉากหลัง */
+function heads(p){const f=p.faces||[],m=Math.max(0,...f.map(q=>q.s));return f.filter(q=>q.s>=m*.4).length}
+const pileOf=p=>p.pile||(p.isb?'b':(n=>n===0?'0':n===1?'1':n<=6?'s':'g')(heads(p)));
+/* ฉากหลังอย่างเดียว: ตัดส่วนที่คนบังออก (ใต้หน้าลงไปถึงขอบล่าง) แล้วเทียบสีกับรูปตัวอย่างหน้าบูธ */
+function backdrop(p){
+  if(p.bd&&p.bd.n===(p.faces?.length??-1))return p.bd;
+  const m=new Uint8Array(BG*BG).fill(1),v=new Float32Array(BG*BG*3);
+  for(const f of p.faces||[]){const w=f.s/p.ar;for(let y=0;y<BG;y++)for(let x=0;x<BG;x++){const u=(x+.5)/BG,t=(y+.5)/BG,below=t>f.y+f.s*.5;if(t>f.y-f.s*.85&&Math.abs(u-f.x)<w*(below?1.5:.75))m[y*BG+x]=0}}
+  for(let y=Math.floor(BG*.8);y<BG;y++)for(let x=0;x<BG;x++)m[y*BG+x]=0;                 // พื้นด้านล่างไม่นับ
+  const l=[];for(let i=0;i<BG*BG;i++)if(m[i])l.push(p.bg[i*4]*.3+p.bg[i*4+1]*.59+p.bg[i*4+2]*.11);
+  l.sort((a,b)=>a-b);const k=120/Math.max(20,l[l.length>>1]||120);                        // ชดเชยรูปมืดสว่างไม่เท่ากัน
+  for(let i=0;i<BG*BG;i++){const r=p.bg[i*4]*k,g=p.bg[i*4+1]*k,b=p.bg[i*4+2]*k;v[i*3]=(r*.3+g*.59+b*.11)*.6;v[i*3+1]=(r-g)*1.1;v[i*3+2]=(b-g)*1.1}
+  return p.bd={n:p.faces?.length??-1,m,v};
+}
+function bgDiff(a,b){
+  const A=backdrop(a),B=backdrop(b);let best=1e9;
+  if((a.ar>1)!==(b.ar>1))return best;
+  for(const s of[1,.85,1.18,.72,1.4])for(let dy=-4;dy<=4;dy+=2)for(let dx=-6;dx<=6;dx+=2){
+    let d=0,n=0;
+    for(let y=0;y<BG;y++)for(let x=0;x<BG;x++){
+      const i=y*BG+x;if(!A.m[i])continue;
+      const X=Math.round((x-BG/2)*s+BG/2+dx),Y=Math.round((y-BG/2)*s+BG/2+dy);if(X<0||Y<0||X>=BG||Y>=BG)continue;
+      const j=Y*BG+X;if(!B.m[j])continue;
+      d+=Math.min(70,Math.abs(A.v[i*3]-B.v[j*3])+Math.abs(A.v[i*3+1]-B.v[j*3+1])+Math.abs(A.v[i*3+2]-B.v[j*3+2]));n++;
+    }
+    if(n>BG*BG*.12)best=Math.min(best,d/n);
   }
-  if(only&&!order.length)box.textContent='ยังไม่ได้เลือกรูป';
-  all.forEach(star);count();
+  return best;
+}
+const BOOTH=26;
+/* รูปที่ย้ายเข้ากองหน้าบูธเอง ใช้เป็นตัวอย่าง หารูปที่ฉากหลังเหมือนกันให้ */
+function boothAll(){const ex=photos.filter(p=>p.pile==='b');for(const p of photos)p.isb=!p.pile&&ex.some(e=>bgDiff(e,p)<BOOTH)}
+function move(list,to){
+  const n=photos.filter(p=>pileOf(p)==='b').length;
+  for(const p of list)p.pile=to;
+  if(to==='b'||list.some(p=>p.isb))boothAll();
+  marks();const m=photos.filter(p=>pileOf(p)==='b').length;
+  status(to==='b'&&m>n+list.length?`ย้ายแล้ว และเจอรูปฉากเดียวกันอีก ${m-n-list.length} รูป ลองไล่ดูว่าถูกไหม`:`ย้ายไปกอง${PILE[to]}แล้ว ${list.length} รูป`);
+  const q=order[cur];keep(render);if(q&&cur>=0){cur=order.indexOf(q);if(cur<0){order.push(q);cur=order.length-1}paint(q)}
+}
+function host(list,on){for(const p of list){p.host=on;paint(p)}marks();count()}
+function marks(){try{localStorage.setItem('mark:'+root.name,JSON.stringify({host:photos.filter(p=>p.host).map(p=>p.path),pile:Object.fromEntries(photos.filter(p=>p.pile).map(p=>[p.path,p.pile]))}))}catch{}}
+/* วาดหน้าใหม่โดยรูปที่กำลังดูอยู่ยังอยู่ที่เดิม */
+function keep(f){const top=$('top').offsetHeight,a=order.find(p=>p.el&&p.el.getBoundingClientRect().bottom>top+20),y=a?.el.getBoundingClientRect().top;f();if(a?.el?.isConnected&&scrollY>5)scrollBy(0,a.el.getBoundingClientRect().top-y)}
+const options=v=>ORDER.map(k=>`<option value="${k}"${k===v?' selected':''}>${PILE[k]}</option>`).join('');
+$('vpile').onchange=e=>{const v=e.target.value;e.target.blur();move([order[cur]],v)};
+$('vhost').onclick=()=>host([order[cur]],!order[cur].host);
+function tabs(){
+  const box=$('sort');box.textContent='';box.hidden=!ready;if(!ready)return;
+  for(const k of['',...ORDER]){
+    const l=photos.filter(p=>!k||pileOf(p)===k),b=document.createElement('button');if(k&&!l.length&&view!==k)continue;
+    b.dataset.k=k;b.className=view===k?'on':'';b.textContent=`${k?PILE[k].replace(/ \(.*/,''):'ทุกกอง'} ${l.length}`;b.onclick=()=>{view=k;render();scrollTo(0,0)};box.append(b);
+  }
+  if(!photos.some(p=>p.pile==='b')){const t=document.createElement('span');t.id='tip';t.textContent='มีรูปหน้าบูธไหม: กด "ขยาย" รูปหน้าบูธสักรูป แล้วเปลี่ยนกองเป็น "หน้าบูธ" โปรแกรมจะหารูปฉากเดียวกันให้';box.append(t)}
+}
+function render(){
+  const only=$('only').checked,box=$('list');box.textContent='';order=[];
+  for(const p of photos)p.el=null;
+  let no=0;
+  for(const k of ready?ORDER:['']){
+    const mine=ready?photos.filter(p=>pileOf(p)===k):photos,all=groups(mine);
+    for(const g of all)for(const p of g)p.grp=g;
+    if(view&&view!==k)continue;
+    const gs=all.map(g=>only?g.filter(p=>p.sel):g).filter(g=>g.length);if(!gs.length)continue;
+    const multi=only?gs:gs.filter(g=>g.length>1),single=only?[]:gs.filter(g=>g.length===1).flat();
+    order.push(...multi.flat(),...single);
+    if(k){const t=document.createElement('h3');t.className='pile';t.textContent=`${PILE[k]} · ${gs.flat().length} รูป`;box.append(t)}
+    for(const g of multi)box.append(row(g.length>1?`รูปซ้ำชุดที่ ${++no} · ${g.length} รูป`:g[0].name,g));
+    if(single.length){
+      const s=row(`รูปที่ไม่ซ้ำ · ${single.length} รูป`,single),b=document.createElement('button');
+      b.className='allone';b.up=()=>b.textContent=single.every(p=>p.sel)?'ยกเลิกที่เลือกทั้งหมด':`เลือกทั้งหมด ${single.length} รูป`;
+      b.onclick=()=>{const on=single.some(p=>!p.sel);for(const p of single){p.sel=on;paint(p)}auto=auto.filter(p=>p.sel);starBtn();count();save()};
+      s.firstChild.insertBefore(b,s.firstChild.children[0]||null);box.append(s);
+    }
+  }
+  if(!order.length&&photos.length)box.textContent=only?'ยังไม่ได้เลือกรูป':'ไม่มีรูปในกองนี้';
+  new Set(photos.map(p=>p.grp)).forEach(star);tabs();count();
 }
 function row(title,g){
   const s=document.createElement('section'),h=document.createElement('h2'),r=document.createElement('div');
   h.textContent=title;r.className='row';s.append(h,r);
+  if(ready){
+    const o=document.createElement('button');o.className='hostall';o.up=()=>o.textContent=g.every(p=>p.host)?'ยกเลิกเจ้าภาพทั้งแถว':'เจ้าภาพทั้งแถว';o.onclick=()=>host(g,!g.every(p=>p.host));
+    const m=document.createElement('select');m.setAttribute('aria-label','ย้ายทั้งแถวไปกอง');m.innerHTML='<option value="">ย้ายทั้งแถวไปกอง…</option>'+options('');m.onchange=()=>m.value&&move(g,m.value);h.append(o,m);
+  }
   for(const p of g){
     const d=document.createElement('div');d.className='ph';d.tabIndex=0;d.setAttribute('role','checkbox');d.title=p.path;
     const im=new Image();im.src=p.url;im.alt=p.name;im.loading='lazy';
     const z=document.createElement('button');z.className='zoom';z.textContent='ขยาย';
     const t=document.createElement('div');t.className='tags';
-    d.append(im,z,t);p.el=d;
+    const o=document.createElement('button');o.className='host';o.textContent='เจ้าภาพ';o.onclick=e=>{e.stopPropagation();host([p],!p.host)};
+    d.append(im,z,o,t);p.el=d;
     d.onclick=()=>toggle(p);z.onclick=e=>{e.stopPropagation();show(order.indexOf(p))};
     paint(p);r.append(d);
   }
@@ -335,16 +422,16 @@ try{const v=localStorage.getItem('photo_h');if(v)$('sH').value=v}catch{}
 const sizeUp=()=>document.documentElement.style.setProperty('--h',$('sH').value+'px');sizeUp();
 $('sH').oninput=()=>{const a=order.find(p=>p.el&&p.el.getBoundingClientRect().bottom>$('top').offsetHeight+20)?.el;sizeUp();a?.scrollIntoView({block:'start'});try{localStorage.setItem('photo_h',$('sH').value)}catch{}};
 function paint(p){
-  if(p.el){p.el.classList.toggle('sel',!!p.sel);p.el.classList.toggle('best',!!p.best);p.el.setAttribute('aria-checked',!!p.sel);tags(p,p.el.querySelector('.tags'));rings(p)}
-  if(order[cur]===p){$('vcnt').innerHTML=nth(cur,order.length);$('vname').textContent=`${p.best?'★ ':''}${p.name}`;tags(p,$('vtags'));$('vsel').textContent=p.sel?'✓ เลือกแล้ว':'เลือก'}
+  if(p.el){p.el.classList.toggle('sel',!!p.sel);p.el.classList.toggle('best',!!p.best);p.el.setAttribute('aria-checked',!!p.sel);tags(p,p.el.querySelector('.tags'));rings(p);p.el.querySelector('.host').classList.toggle('on',!!p.host)}
+  if(order[cur]===p){$('vcnt').innerHTML=nth(cur,order.length);$('vname').textContent=`${p.best?'★ ':''}${p.name}`;tags(p,$('vtags'));$('vcnt').innerHTML+=` · เลือกแล้ว ${photos.filter(q=>q.sel).length} รูป`;$('vsel').textContent=p.sel?'✓ เลือกแล้ว':'เลือก';$('vhost').textContent='เจ้าภาพ';$('vhost').classList.toggle('on',!!p.host);$('vpile').disabled=!ready;$('vpile').innerHTML=ready?options(pileOf(p)):'<option>กำลังแยก…</option>'}
 }
 /* เลือกรูปติดดาวทุกกลุ่ม ข้ามกลุ่มที่เลือกเองไว้แล้ว กดซ้ำเพื่อยกเลิก */
 function starBtn(){$('stars').disabled=!ready;$('stars').textContent=auto.length?`ยกเลิก ★ ${auto.length} รูป`:'เลือก ★ ทั้งหมด'}
 function pickStars(){
   if(auto.length){for(const p of auto)p.sel=false;status(`ยกเลิกรูปติดดาวแล้ว ${auto.length} รูป รูปที่เลือกเองยังอยู่`);auto=[]}
   else{
-    auto=photos.filter(p=>p.best&&!p.grp.some(q=>q.sel));for(const p of auto)p.sel=true;
-    status(auto.length?`เลือกรูปติดดาวให้แล้ว ${auto.length} รูป รูปเดี่ยวกดเลือกได้ที่ท้ายหน้า กลุ่มที่ไม่มีดาวต้องเลือกเอง`:'ไม่มีรูปติดดาวให้เลือกเพิ่ม');
+    auto=order.filter(p=>p.best&&!p.grp.some(q=>q.sel));for(const p of auto)p.sel=true;
+    status(auto.length?`เลือกรูปติดดาวให้แล้ว ${auto.length} รูป รูปที่ไม่ซ้ำกดเลือกได้ที่ท้ายแต่ละกอง กลุ่มที่ไม่มีดาวต้องเลือกเอง`:'ไม่มีรูปติดดาวให้เลือกเพิ่ม');
   }
   save();render();starBtn();
 }
@@ -354,7 +441,12 @@ function toggle(p){
 function save(){
   try{localStorage.setItem('pick:'+root.name,JSON.stringify(photos.filter(p=>p.sel).map(p=>p.path)))}catch{}
 }
-function count(){const a=$('allone');if(a)a.textContent=singles.every(p=>p.sel)?'ยกเลิกรูปเดี่ยวทั้งหมด':`เลือกรูปเดี่ยวทั้งหมด ${singles.length} รูป`;const n=photos.filter(p=>p.sel).length;$('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=!n}
+function count(){
+  document.querySelectorAll('.allone,.hostall').forEach(b=>b.up());
+  const l=photos.filter(p=>p.sel),n=l.length,g=l.filter(p=>!p.host).length;
+  $('picked').textContent=photos.length?`เลือกแล้ว ${n} จาก ${photos.length} รูป`:'';
+  $('export').textContent=`ส่งออก ${n} รูป`;$('export').disabled=!n;$('guest').textContent=`ส่งออกรูปแขก ${g} รูป`;$('guest').disabled=!g;
+}
 
 const nth=(i,n)=>`ภาพที่ <b>${i+1}</b> / ${n} · ${Math.round((i+1)/n*100)}%`;
 async function show(i){
@@ -385,9 +477,10 @@ function stamp(pre){
   const d=new Date(),z=n=>String(n).padStart(2,'0');
   return `${pre} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}`;
 }
-async function exportSel(){
-  const sel=photos.filter(p=>p.sel),btn=$('export');btn.disabled=true;
-  const name=stamp(OUT);
+/* only=true: เฉพาะรูปแขก (ไม่ติ๊กเจ้าภาพ) ไปโฟลเดอร์แยก */
+async function exportSel(only){
+  const sel=photos.filter(p=>p.sel&&(!only||!p.host)),btn=$(only?'guest':'export');$('guest').disabled=$('export').disabled=true;
+  const name=stamp(only?OUT3:OUT);
   let ok=0,raw=0;const bad=[],used=new Map();
   try{
     const out=await root.getDirectoryHandle(name,{create:true});
@@ -395,7 +488,7 @@ async function exportSel(){
       btn.textContent=`กำลังก๊อป ${ok+bad.length+1}/${sel.length}`;
       // ชื่อซ้ำจากคนละโฟลเดอร์ย่อย: เติมเลขต่อท้าย ไม่ทับกัน
       const s=stem(p.name),n=(used.get(s)||0)+1;
-      const mates=raws.get(stem(p.path))||[];
+      const mates=only?[]:raws.get(stem(p.path))||[];
       used.set(s,n);
       try{
         for(const f of [p,...mates]){
@@ -414,12 +507,12 @@ async function exportSel(){
 }
 
 window.receive=h=>{if(photos.some(p=>p.sel)&&!confirm('เปิดโฟลเดอร์ใหม่แทนชุดที่คัดอยู่? รูปที่เลือกไว้โปรแกรมจำให้ในเครื่องนี้'))return false;openDir(h);return true};
-$('stars').onclick=pickStars;$('open').onclick=$('reopen').onclick=pick;$('export').onclick=exportSel;$('only').onchange=render;
+$('stars').onclick=pickStars;$('open').onclick=$('reopen').onclick=pick;$('export').onclick=()=>exportSel(false);$('guest').onclick=()=>exportSel(true);$('only').onchange=render;
 $('sG').onchange=render;$('sB').oninput=$('sE').oninput=()=>new Set(photos.map(p=>p.grp)).forEach(star);
 $('vprev').onclick=()=>show(cur-1);$('vnext').onclick=()=>show(cur+1);$('vclose').onclick=hide;$('vsel').onclick=()=>toggle(order[cur]);
 function gridKey(e){
   const a=document.activeElement;
-  if(!order.length||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|BUTTON)$/.test(a.tagName))return;
+  if(!order.length||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|BUTTON|SELECT)$/.test(a.tagName))return;
   const i=order.findIndex(p=>p.el===a),k=e.key;
   if(!/^(Arrow(Left|Right|Up|Down)| |Enter)$/.test(k))return;
   if(i<0){if(k.startsWith('Arrow')){e.preventDefault();go(order[0])}return}
@@ -441,6 +534,7 @@ function gridKey(e){
 }
 function go(p){if(p){p.el.focus({preventScroll:true});p.el.scrollIntoView({block:'nearest'})}}
 addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT')return;
   if(cur<0)return gridKey(e);
   if(e.key==='ArrowRight')show(cur+1);else if(e.key==='ArrowLeft')show(cur-1);else if(e.key==='Escape')hide();
   else if(e.key===' '){e.preventDefault();toggle(order[cur])}
