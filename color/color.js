@@ -12,7 +12,7 @@ function curve(pts){   // เส้นโค้งเรียบที่ไม
   for(let i=0;i<n-1;i++){h[i]=Math.max(1e-4,pts[i+1][0]-pts[i][0]);m[i]=(pts[i+1][1]-pts[i][1])/h[i]}t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:2*m[i-1]*m[i]/(m[i-1]+m[i]);
   return x=>{if(x<=pts[0][0])return pts[0][1];if(x>=pts[n-1][0])return pts[n-1][1];let i=0;while(x>pts[i+1][0])i++;const u=(x-pts[i][0])/h[i],a=u*u,b=a*u;return cl((2*b-3*a+1)*pts[i][1]+(b-2*a+u)*h[i]*t[i]+(3*a-2*b)*pts[i+1][1]+(b-a)*h[i]*t[i+1])};
 }
-function parseXmp(t){
+function parseXmp(t,ext){     // ext = เมนูแต่งรูป: ส่งค่า Glow/Clarity/Dehaze ในไฟล์ออกไปด้วย (x) เมนูอื่นได้ผลเหมือนเดิม
   const D=new DOMParser().parseFromString(t,'application/xml'),v={},lists={};if(D.querySelector('parsererror')||!/camera-raw-settings/.test(t))throw Error('ไม่ใช่พรีเซตของ Lightroom');
   for(const e of D.getElementsByTagName('*')){if(e.localName==='Description')for(const a of e.attributes)if(a.name.startsWith('crs:')&&!(a.localName in v))v[a.localName]=a.value;
     if(e.prefix==='crs'){const li=[...e.getElementsByTagName('rdf:li')];if(/^ToneCurvePV2012/.test(e.localName))lists[e.localName]=li.map(x=>x.textContent.split(',').map(z=>+z/255));else if(!e.children.length&&!(e.localName in v))v[e.localName]=e.textContent}}
@@ -52,8 +52,10 @@ function parseXmp(t){
   let same=true;for(let j=0;same&&j<d.length;j+=3){const z=j/3,w=[z%n,(z/n|0)%n,z/n/n|0];same=w.every((x,q)=>Math.abs(d[j+q]-x/32)<.004)}
   const fx={};if(g('PostCropVignetteAmount'))Object.assign(fx,{v:p('PostCropVignetteAmount'),vm:'PostCropVignetteMidpoint' in v?p('PostCropVignetteMidpoint'):.5,vf:'PostCropVignetteFeather' in v?p('PostCropVignetteFeather'):.5,vr:p('PostCropVignetteRoundness')});
   if(g('GrainAmount')>0)Object.assign(fx,{g:p('GrainAmount'),gs:'GrainSize' in v?g('GrainSize'):25,gf:'GrainFrequency' in v?p('GrainFrequency'):.5});
-  const has=!!(fx.v||fx.g);if(same&&!has)throw Error(miss.length?'พรีเซตนี้มีแต่ส่วนที่โปรแกรมทำไม่ได้: '+miss.join(', '):'พรีเซตนี้ไม่มีการปรับแสงหรือสี');
-  return{n,d,fx:has?fx:null,note:'สีใกล้เคียง Lightroom ไม่เหมือนเป๊ะ'+(miss.length?' · ส่วนที่ทำตามไม่ได้: '+miss.join(', '):'')};
+  const lim=(k,a)=>Math.max(a,Math.min(100,g(k))),x=ext&&['Glow','Clarity2012','Dehaze'].some(k=>g(k))?Object.fromEntries([['ga','Glow',0],['cl','Clarity2012',-100],['dh','Dehaze',-100]].filter(q=>q[1]in v&&v[q[1]].trim()&&isFinite(v[q[1]])).map(q=>[q[0],lim(q[1],q[2])])):null;
+  const nt=q=>'สีใกล้เคียง Lightroom ไม่เหมือนเป๊ะ'+(q.length?' · ส่วนที่ทำตามไม่ได้: '+q.join(', '):'');
+  const has=!!(fx.v||fx.g);if(same&&!has&&!x)throw Error(miss.length?'พรีเซตนี้มีแต่ส่วนที่โปรแกรมทำไม่ได้: '+miss.join(', '):'พรีเซตนี้ไม่มีการปรับแสงหรือสี');
+  return{n,d,fx:has?fx:null,note:nt(miss),...(x&&{x,nx:nt(miss.filter(q=>!/^(Clarity|Dehaze|Glow)$/.test(q)))})};
 }
 /* ออโต้: ขอบมืดสว่าง แสงกลาง และสมดุลสีขาว จำกัดไม่ให้ดึงแรง */
 function autoTab(bm){
@@ -68,17 +70,23 @@ function autoTab(bm){
 }
 /* ปรับแสงพื้นฐานเอง: e=แสง (สตอป) c=คอนทราสต์ h=ไฮไลต์ s=ชาโดว์ t=โทนสี (-100 ถึง 100) แปลงเป็นตารางสีแบบเดียวกับพรีเซต */
 const BK=['e','c','h','s','t'],_bl=new Map();
-const hasBasic=o=>!!o&&BK.some(k=>+o[k]);
+/* เพิ่มเมื่อเปิด Soft Dreamy (o.d): wh=Whites bl=Blacks ti=Tint vb=Vibrance sa=Saturation cs/cm/ch=Tone Curve ส่วนมืด กลาง สว่าง ใช้สูตรเดียวกับตัวอ่าน .xmp */
+const XK=['wh','bl','ti','vb','sa','cs','cm','ch'];
+const hasBasic=o=>!!o&&(BK.some(k=>+o[k])||!!o.d&&XK.some(k=>+o[k])),basicOf=o=>hasBasic(o)?Object.fromEntries([...BK,...(o.d?['d',...XK]:[])].map(k=>[k,+o[k]||0])):null;
+const softCurve=o=>{const c=(v,a,b)=>Math.max(a,Math.min(b,v));return curve([[0,0],[64,c(64+(+o.cs||0),0,100)],[128,c(128+(+o.cm||0),101,155)],[192,c(192+(+o.ch||0),156,254)],[255,255]].map(q=>q.map(v=>v/255)))};
 function basicLut(o){
-  if(!hasBasic(o))return null;const key=BK.map(k=>+o[k]||0).join();let l=_bl.get(key);if(l)return l;
-  const ev=+o.e||0,con=(+o.c||0)/100,hi=(+o.h||0)/100,sh=(+o.s||0)/100,t=(+o.t||0)/100,gr=2**(.35*t),gb=2**(-.35*t),gn=lum(gr,1,gb),e=2**ev;
+  if(!hasBasic(o))return null;const X=o.d?o:{},key=[...BK.map(k=>+o[k]||0),...XK.map(k=>+X[k]||0)].join();let l=_bl.get(key);if(l)return l;
+  const ev=+o.e||0,con=(+o.c||0)/100,hi=(+o.h||0)/100,sh=(+o.s||0)/100,t=(+o.t||0)/100,e=2**ev;
+  const[wh,bl,ti,vib,sat]=['wh','bl','ti','vb','sa'].map(k=>(+X[k]||0)/100),C=softCurve(X),gr=2**(.35*t+.08*ti),gg=2**(-.16*ti),gb=2**(-.35*t+.08*ti),gn=lum(gr,gg,gb);
   const n=33,d=new Float32Array(n*n*n*3),lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;let i=0;
   for(let b=0;b<n;b++)for(let g=0;g<n;g++)for(let r=0;r<n;r++){
-    let c=[lin(r/32)*gr/gn*e,lin(g/32)/gn*e,lin(b/32)*gb/gn*e];
+    let c=[lin(r/32)*gr/gn*e,lin(g/32)*gg/gn*e,lin(b/32)*gb/gn*e];
     if(ev>0){const w=Math.min(1,ev*2);c=c.map(x=>x>.7?x+(.7+.3*(1-Math.exp((.7-x)/.3))-x)*w:x)}          // เพิ่มแสงแล้วส่วนสว่างไม่ขาวโพลนทันที
     c=c.map(x=>{x=cl(x);return x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055});
-    const L=lum(...c),M=cl(L+con*1.4*(L-.5)*L*(1-L)+hi*.2*ss(.4,.8,L)*(1-.6*ss(.9,1,L))+sh*.2*(1-ss(.2,.6,L))*ss(0,.12,L));
-    if(M!==L){const k=L>.001?M/L:1;c=c.map(x=>cl(.5*x*k+.5*(x+M-L)))}d[i++]=c[0];d[i++]=c[1];d[i++]=c[2]}
+    const L=lum(...c),M=cl(L+con*1.4*(L-.5)*L*(1-L)+hi*.2*ss(.4,.8,L)*(1-.6*ss(.9,1,L))+sh*.2*(1-ss(.2,.6,L))*ss(0,.12,L)+wh*.12*ss(.55,1,L)+bl*.12*(1-ss(0,.35,L)));
+    if(M!==L){const k=L>.001?M/L:1;c=c.map(x=>cl(.5*x*k+.5*(x+M-L)))}
+    if(C)c=c.map(C);if(vib||sat){const mx=Math.max(...c),l=lum(...c),k=Math.max(0,(1+sat)*(1+vib*(1-(mx?(mx-Math.min(...c))/mx:0))*.7));c=c.map(x=>cl(l+(x-l)*k))}
+    d[i++]=c[0];d[i++]=c[1];d[i++]=c[2]}
   l={n,d};if(_bl.size>40)_bl.delete(_bl.keys().next().value);_bl.set(key,l);return l;
 }
 const _o=[0,0,0];
@@ -124,7 +132,56 @@ function applyFx(a,W,H,y0,fx,k){
       a[i]=r+.5|0;a[i+1]=g+.5|0;a[i+2]=b+.5|0;
       if(r<0)a[i]=0;if(g<0)a[i+1]=0;if(b<0)a[i+2]=0}}
 }
+/* ---------- Soft Dreamy Portrait: Clarity, Dehaze แล้วตามด้วย Glow · ทำจากพิกเซลเดิมล้วนๆ เป็นสูตรจำลอง ไม่ใช่ Adobe 1:1 ----------
+   แผนที่แสงฟุ้งสร้างครั้งเดียวจากรูปย่อทั้งเฟรม (ด้านยาว 640) แล้วอ่านด้วยพิกัดของรูปเต็ม จะแต่งทั้งรูปหรือทีละแถบก็ได้ค่าเดียวกัน ไม่มีรอยต่อ
+   ga=Glow gr=Range gs=Spread gw=Warmth gy=แบบ (bloom/diffusion) cl=Clarity dh=Dehaze */
+const SK=['ga','gr','gs','gw','gy','cl','dh'],hasSoft=o=>!!o&&!!o.d&&(+o.ga>0||!!+o.cl||!!+o.dh),softOf=o=>hasSoft(o)?Object.fromEntries(SK.map(k=>[k,k==='gy'?o.gy:+o[k]||0])):null;
+function softSmall(c){               // c = canvas ของรูปทั้งเฟรมก่อนแต่ง ย่อหรือขยายให้ด้านยาวเท่ากันทุกที่ รัศมีฟุ้งจึงเท่ากันทั้งตาราง รูปเดี่ยว และไฟล์จริง
+  const k=640/Math.max(c.width,c.height),o=new OffscreenCanvas(Math.max(1,Math.round(c.width*k)),Math.max(1,Math.round(c.height*k))),x=o.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return x.getImageData(0,0,o.width,o.height);
+}
+function boxBlur(a,w,h,r,n){          // เบลอกล่องแนวนอนแล้วแนวตั้ง n = จำนวนช่องต่อพิกเซล ขอบภาพใช้ค่าพิกเซลริม
+  const q=2*r+1,b=new Float32Array(a.length),o=new Float32Array(a.length),W=w*n,S=new Float64Array(W);
+  for(let y=0;y<h;y++)for(let c=0;c<n;c++){const s=y*W+c;let u=0;for(let k=-r;k<=r;k++)u+=a[s+(k<0?0:k>=w?w-1:k)*n];
+    for(let x=0;x<w;x++){b[s+x*n]=u/q;u+=a[s+Math.min(w-1,x+r+1)*n]-a[s+Math.max(0,x-r)*n]}}
+  for(let k=-r;k<=r;k++){const s=(k<0?0:k>=h?h-1:k)*W;for(let i=0;i<W;i++)S[i]+=b[s+i]}
+  for(let y=0;y<h;y++){const s=y*W,p=Math.min(h-1,y+r+1)*W,m=Math.max(0,y-r)*W;for(let i=0;i<W;i++){o[s+i]=S[i]/q;S[i]+=b[p+i]-b[m+i]}}
+  return o;
+}
+function glowMask(a,w,h,p){           // เก็บเฉพาะส่วนสว่างแล้วเบลอ
+  const m=new Float32Array(w*h*3),df=p.gy==='diffusion',t=(df?.51:.77)-p.gr/100*(df?.30:.34),t1=Math.min(1,t+.24);
+  for(let i=0,j=0;i<a.length;i+=4,j+=3){const r=a[i]/255,g=a[i+1]/255,b=a[i+2]/255,L=.2126*r+.7152*g+.0722*b,k=ss(t,t1,L);if(k){m[j]=k*(.72*L+.28*r);m[j+1]=k*(.72*L+.28*g);m[j+2]=k*(.72*L+.28*b)}}
+  const r=Math.max(1,Math.round(Math.max(w,h)*(.002+.028*(p.gs/100)**1.6)*(df?1.55:1)));let o=m;for(let n=0;n<3;n++)o=boxBlur(o,w,h,r,3);return o;
+}
+const axis=(n,m)=>{const a=new Int32Array(n),b=new Int32Array(n),f=new Float64Array(n);for(let i=0;i<n;i++){const v=Math.max(0,Math.min(m-1,(i+.5)*m/n-.5));a[i]=v|0;b[i]=Math.min(m-1,a[i]+1);f[i]=v-a[i]}return{a,b,f}};   // ตำแหน่งบนแผนที่ย่อของแต่ละแถวหรือคอลัมน์ในรูปเต็ม
+function applyDetail(a,W,H,y0,M,p){
+  if(!M.low)return;const h=a.length/4/W,c=p.cl/100,z=p.dh/100,{low:d,w:mw,h:mh}=M,X=axis(W,mw),Y=axis(H,mh);
+  for(let y=0,i=0;y<h;y++){const u=Y.a[y+y0]*mw,v=Y.b[y+y0]*mw,fy=Y.f[y+y0];
+    for(let x=0;x<W;x++,i+=4){const s=X.a[x],e=X.b[x],fx=X.f[x],q=(d[u+s]*(1-fx)+d[u+e]*fx)*(1-fy)+(d[v+s]*(1-fx)+d[v+e]*fx)*fy,L=lum(a[i],a[i+1],a[i+2]),D=c*.9*(L-q)+z*.65*(L-128);
+      for(let k=i;k<i+3;k++)a[k]=Math.round(a[k]+D+z*.2*(a[k]-L))}}
+}
+function applyGlow(a,W,H,y0,M,p){     // ผสมแบบ screen ทับรูปเดิม ไม่เบลอตัวรูป
+  if(!M.glow||!(p.ga>0))return;const h=a.length/4/W,{glow:d,w:mw,h:mh}=M,X=axis(W,mw),Y=axis(H,mh),z=p.ga/100*(p.gy==='diffusion'?.78:.92),t=p.gw/100,F=[1+.22*t,1+.035*t,1-.27*t];
+  for(let y=0,i=0;y<h;y++){const u=Y.a[y+y0]*mw,v=Y.b[y+y0]*mw,fy=Y.f[y+y0];
+    for(let x=0;x<W;x++,i+=4){const fx=X.f[x],s=(u+X.a[x])*3,e=(u+X.b[x])*3,S=(v+X.a[x])*3,E=(v+X.b[x])*3;
+      for(let k=0;k<3;k++){const q=(d[s+k]*(1-fx)+d[e+k]*fx)*(1-fy)+(d[S+k]*(1-fx)+d[E+k]*fx)*fy,g=q*z*F[k];a[i+k]=Math.round(a[i+k]+(255-a[i+k])*(g<0?0:g>.72?.72:g))}}}
+}
+/* ขั้นตอนแต่งชุดเดียว ใช้ทั้งตาราง รูปเดี่ยว และไฟล์จริง: ออโต้ → Basic/Curve → พรีเซต → ขอบมืด/เกรน → Clarity/Dehaze → Glow
+   J = {A ออโต้, B แสง, P พรีเซต, k ความแรง, t ตารางสี, S ค่า Soft, M แผนที่จาก softMaps} · a = แถบที่เริ่มแถว y0 ของรูป W×H */
+function develop(a,W,H,y0,J){
+  const{A,B,P,k,t}=J;if(A||B||(P&&k))applyColor(a,A,k?P:null,k,B);
+  if(t){const[R,G,B]=t;for(let i=0;i<a.length;i+=4){a[i]=R[a[i]];a[i+1]=G[a[i+1]];a[i+2]=B[a[i+2]]}}
+  if(P&&k)applyFx(a,W,H,y0,P.fx,k);
+  soften(a,W,H,y0,J);
+}
+function soften(a,W,H,y0,{S,M}){if(S&&M){applyDetail(a,W,H,y0,M,S);applyGlow(a,W,H,y0,M,S)}}
+function softMaps(sm,J){              // sm = ผลจาก softSmall · แต่งสีรูปย่อก่อน แล้วจึงหาส่วนสว่าง
+  const S=J.S;if(!S)return null;const a=new Uint8ClampedArray(sm.data),w=sm.width,h=sm.height,M={w,h,low:null,glow:null},fx=J.P?.fx;
+  develop(a,w,h,0,{...J,S:null,P:J.P&&fx?.g?{...J.P,fx:{...fx,g:0}}:J.P});      // ไม่นับเม็ดเกรนเป็นแสงสว่าง
+  if(S.cl||S.dh){const l=new Float32Array(w*h);for(let i=0,j=0;i<a.length;i+=4,j++)l[j]=lum(a[i],a[i+1],a[i+2]);M.low=boxBlur(l,w,h,Math.max(1,Math.round(Math.max(w,h)*.007)),1)}
+  if(S.ga>0){applyDetail(a,w,h,0,M,S);M.glow=glowMask(a,w,h,S)}return M;
+}
 /* พรีเซตที่จำไว้ในเบราว์เซอร์ ใช้ตัวเดียวกันทุกเมนู */
-async function readPreset(f){const t=await f.text(),l=/\.cube$/i.test(f.name)?parseCube(t):parseXmp(t);l.name=f.name.replace(/\.[^.]+$/,'');return l}
+async function readPreset(f,ext){const t=await f.text(),l=/\.cube$/i.test(f.name)?parseCube(t):parseXmp(t,ext);l.name=f.name.replace(/\.[^.]+$/,'');return l}
 function savePreset(l){try{const u=new Uint8Array(Uint16Array.from(l.d,x=>x*65535+.5).buffer);let z='';for(let i=0;i<u.length;i+=8192)z+=String.fromCharCode(...u.subarray(i,i+8192));localStorage.setItem('live_ps',JSON.stringify({n:l.n,name:l.name,note:l.note,fx:l.fx||undefined,d:btoa(z)}));return true}catch{return false}}
 function loadPreset(){try{const z=JSON.parse(localStorage.getItem('live_ps')||'null');if(!z)return null;const u=Uint8Array.from(atob(z.d),c=>c.charCodeAt(0));return{n:z.n,name:z.name,note:z.note,fx:z.fx||null,d:Float32Array.from(new Uint16Array(u.buffer),x=>x/65535)}}catch{return null}}

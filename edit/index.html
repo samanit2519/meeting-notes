@@ -31,11 +31,12 @@ select{font:inherit;width:100%;color:var(--text);background:#3a3e42;border:1px s
 fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}legend{font-size:14px;color:var(--pick);padding:0 6px}
 .nav{display:flex;gap:8px;align-items:center}.nav span{flex:1;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
+#soft{display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--pick);padding-left:10px}#soft summary{cursor:pointer;font-size:15px;font-weight:600;padding:3px 0}#soft details>*+*{margin-top:8px}#cvs{width:100%;height:96px;background:#141516;border:1px solid var(--line);border-radius:6px;display:block}
 @media(max-width:800px){body{display:block}#left,#pic,#grid{height:55vh}aside{height:auto}}
 </style></head><body>
 <div id="left"><div id="grid" hidden></div><div id="pic"><p class="dim" id="empty">เลือกโฟลเดอร์รูปเพื่อดูตัวอย่าง</p><canvas id="cv" hidden></canvas></div><div id="cnt" hidden></div></div>
 <aside>
-  <h1>แต่งรูป</h1><p class="sub">1009 Studio · รุ่น 7</p>
+  <h1>แต่งรูป</h1><p class="sub">1009 Studio · รุ่น 8</p>
   <button id="open" class="main">เลือกโฟลเดอร์รูป</button><p id="info" class="dim"></p>
   <canvas id="hist" width="612" height="220" role="img" aria-label="Histogram" hidden></canvas>
   <div class="seg" id="views"><button id="vg">ตาราง</button><button id="v1">ทีละรูป</button></div>
@@ -45,10 +46,20 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
   <fieldset id="fx"><legend id="who">ใช้กับทุกรูป</legend>
     <div class="seg" id="scope"><button id="s0">ทุกรูป</button><button id="s1">เฉพาะรูปนี้</button></div>
     <label class="c"><input type="checkbox" id="xa"> ปรับแสงออโต้</label>
+    <label class="c"><input type="checkbox" id="xs"> Soft Dreamy Portrait</label>
+    <div id="soft" hidden>
+      <p class="dim">แสงฟุ้งนุ่มจากพิกเซลภาพเดิม ไม่ใช้ AI ไม่เปลี่ยนโครงหน้า · Glow, Clarity และ Dehaze เป็นสูตรจำลอง ไม่ใช่ Adobe 1:1</p>
+      <details open><summary>Glow แสงฟุ้ง</summary><label>แบบ<select id="s_gy"><option value="bloom">Bloom ฟุ้งเฉพาะส่วนสว่าง</option><option value="diffusion">Diffusion นุ่มทั่วทั้งภาพ</option></select></label><div id="g_gl"></div></details>
+      <details open><summary>Clarity / Dehaze</summary><div id="g_dt"></div></details>
+      <details><summary>Tone Curve เพิ่มจากพรีเซต</summary><canvas id="cvs" width="600" height="192" role="img" aria-label="เส้น Tone Curve"></canvas><div id="g_cu"></div></details>
+      <details><summary>แสงและสีเพิ่มเติม</summary><div id="g_ba"></div></details>
+      <div class="two"><button id="sr">คืนค่าแนะนำ</button><button id="sz">ปิด Glow</button></div>
+    </div>
     <div id="bas"></div><button id="b0" hidden>คืนค่าแสงเป็น 0</button>
     <label class="c"><input type="checkbox" id="xp"> ใส่พรีเซต</label>
     <select id="ps" aria-label="เลือกพรีเซต"></select><p class="dim" id="xn"></p>
     <label id="xvl"><span class="row">ความแรงพรีเซต<output id="xo"></output></span><input type="range" id="xv" min="0" max="100" step="5" value="100"></label>
+    <button id="xu" hidden></button>
     <button id="xm" aria-expanded="false">เพิ่มหรือเอาพรีเซตออก</button>
     <div id="man" hidden></div><input type="file" id="xf" accept=".xmp,.cube" multiple hidden>
     <button id="back">กลับไปใช้ค่าเดียวกับทุกรูป</button><p class="dim" id="nn"></p>
@@ -57,7 +68,7 @@ progress{width:100%;accent-color:var(--pick)}[hidden]{display:none!important}
   <button id="go" class="main" disabled>บันทึกทุกรูป</button><button id="only" disabled>ทำเฉพาะรูปนี้</button><button id="stop" hidden>หยุด</button>
   <progress id="prog" value="0" hidden></progress><p id="msg" role="status" class="dim">ได้ไฟล์ใหม่ในโฟลเดอร์ "แต่งแล้ว" รูปเดิมไม่ถูกแก้</p>
 </aside>
-<script src="../color/color.js?v=42"></script>
+<script src="../color/color.js?v=43"></script>
 <script>
 let studio=null;try{studio=parent!==window&&parent.studio||null}catch{}
 const $=id=>document.getElementById(id),OUT='แต่งแล้ว';
@@ -92,17 +103,21 @@ function slim(l){                    // ตารางสีใหญ่กว�
     for(let c=0;c<3;c++){let v=0;for(let k=0;k<8;k++)v+=g(i[0]+(k&1),i[1]+(k>>1&1),i[2]+(k>>2&1),c)*(k&1?f[0]:1-f[0])*(k&2?f[1]:1-f[1])*(k&4?f[2]:1-f[2]);d[o++]=v}}
   return{...l,n:m,d};
 }
-try{for(const z of JSON.parse(localStorage.getItem('presets5')||'[]'))P.push({n:z.n,name:z.name,note:z.note,fx:z.fx||null,d:dec(z.d)})}catch{}
+try{for(const z of JSON.parse(localStorage.getItem('presets5')||'[]'))P.push({n:z.n,name:z.name,note:z.note,fx:z.fx||null,x:z.x,nx:z.nx,d:dec(z.d)})}catch{}
 let gone=[];try{gone=JSON.parse(localStorage.getItem('presets_gone')||'[]')}catch{}          // ชื่อที่เอาออกเอง ไม่ดึงจากเว็บกลับมา
-function keepP(){try{localStorage.setItem('presets5',JSON.stringify(P.map(l=>({n:l.n,name:l.name,note:l.note,fx:l.fx||undefined,d:enc(l.d)}))));localStorage.setItem('presets_gone',JSON.stringify(gone));return true}catch{return false}}
+function keepP(){try{localStorage.setItem('presets5',JSON.stringify(P.map(l=>({n:l.n,name:l.name,note:l.note,fx:l.fx||undefined,x:l.x,nx:l.nx,d:enc(l.d)}))));localStorage.setItem('presets_gone',JSON.stringify(gone));return true}catch{return false}}
 function putP(l){l=slim(l);const i=P.findIndex(q=>q.name===l.name);if(i>=0)P[i]=l;else if(P.length<MAX)P.push(l);else return false;gone=gone.filter(n=>n!==l.name);return true}
 {const l=loadPreset();if(l&&!P.length&&!gone.includes(l.name)&&putP(l))keepP()}                        // ตัวที่ใช้อยู่เดิม
-const byName=n=>P.find(l=>l.name===n)||null;
+/* ---------- Soft Dreamy Portrait ----------
+   เปิดโหมด = พักค่าแต่งเดิมไว้ใน z แล้วใช้ค่าเริ่มต้นของโหมด ปิดโหมด = ได้ค่าเดิมคืนครบ ค่าของโหมดก็จำไว้ให้เปิดใหม่ */
+const SOFT='1009 Soft Dreamy Portrait',SH=['a','p','v','id',...BK],SOFT_SH={a:false,p:true,v:70,id:SOFT,e:0,c:10,h:-8,s:0,t:0},SOFT_X={ga:43,gr:35,gs:45,gw:10,gy:'bloom',cl:3,dh:7,wh:0,bl:0,ti:0,vb:10,sa:5,cs:0,cm:0,ch:0},PLAIN={...SOFT_X,ga:0,cl:0,dh:0,vb:0,sa:0};
+let _soft=null;const softP=()=>_soft??=Object.assign(parseXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:IncrementalTemperature="9" crs:IncrementalTint="2" crs:Exposure2012="0.12" crs:Contrast2012="-14" crs:Highlights2012="-12" crs:Shadows2012="13" crs:Whites2012="1" crs:Blacks2012="3" crs:Vibrance="2" crs:Saturation="-2" crs:SaturationAdjustmentRed="-4" crs:SaturationAdjustmentOrange="-3" crs:LuminanceAdjustmentOrange="6" crs:SplitToningHighlightHue="44" crs:SplitToningHighlightSaturation="12" crs:SplitToningShadowHue="34" crs:SplitToningShadowSaturation="3" crs:SplitToningBalance="9" crs:ColorGradeMidtoneHue="38" crs:ColorGradeMidtoneSat="5" crs:ColorGradeMidtoneLum="3"><crs:ToneCurvePV2012><rdf:Seq>'+'0,7 28,35 65,78 128,147 190,207 233,241 255,253'.split(' ').map(q=>`<rdf:li>${q}</rdf:li>`).join('')+'</rdf:Seq></crs:ToneCurvePV2012></rdf:Description></rdf:RDF></x:xmpmeta>'),{name:SOFT});   // พรีเซตประจำโหมด ไม่นับใน 5 ตัว
+const byName=n=>P.find(l=>l.name===n)||(n===SOFT?softP():null);
 /* ---------- ค่าแต่ง: G = ค่ารวมของทุกรูป · f.o = ค่าของรูปที่ตั้งเอง (ไม่เปลี่ยนตามค่ารวม) ----------
    ตาราง: เลือกรูปไว้ = แต่งเฉพาะที่เลือก ไม่ได้เลือก = ทุกรูป · ทีละรูป: เลือกได้ว่าทุกรูปหรือเฉพาะรูปนี้ */
-const G={a:true,p:false,v:100,id:null,e:0,c:0,h:0,s:0,t:0};let grid=true,solo=false,last=-1;
-try{const z=JSON.parse(localStorage.getItem('photo_fx')||'{"a":true}');G.a=!!z.a;G.p=!!z.p;if(z.v!=null)G.v=+z.v;for(const k of BK)G[k]=+z[k]||0;G.id=z.id||loadPreset()?.name||null}catch{}if(!byName(G.id))G.id=P[0]?.name||null;
-const eff=f=>f?.o||G,wantA=f=>eff(f).a,lutOf=f=>byName(eff(f).id),wantK=f=>eff(f).p&&lutOf(f)?eff(f).v/100:0,wantB=f=>hasBasic(eff(f)),picked=()=>list.filter(f=>f.sel);
+const G={a:true,p:false,v:100,id:null,e:0,c:0,h:0,s:0,t:0,d:false,z:null,...SOFT_X};let grid=true,solo=false,last=-1;
+try{const z=JSON.parse(localStorage.getItem('photo_fx')||'{"a":true}');G.a=!!z.a;G.p=!!z.p;if(z.v!=null)G.v=+z.v;for(const k of BK)G[k]=+z[k]||0;G.d=!!z.d;G.z=z.z||null;for(const k in SOFT_X)if(k in z)G[k]=z[k];G.id=z.id||loadPreset()?.name||null}catch{}if(!byName(G.id))G.id=P[0]?.name||null;
+const eff=f=>f?.o||G,wantA=f=>eff(f).a,lutOf=f=>byName(eff(f).id),wantK=f=>eff(f).p&&lutOf(f)?eff(f).v/100:0,wantB=f=>hasBasic(eff(f)),wantS=f=>hasSoft(eff(f)),picked=()=>list.filter(f=>f.sel);
 const target=()=>{if(!grid)return solo&&list[cur]?[list[cur]]:null;const s=picked();return s.length?s:null};
 function keep(){
   try{localStorage.setItem('photo_fx',JSON.stringify(G))}catch{}
@@ -119,21 +134,35 @@ function hist(d){
   const line=(a,col,mode)=>{x.globalCompositeOperation=mode;x.fillStyle=col;x.beginPath();x.moveTo(0,H);for(let i=0;i<256;i++){const y=H-Math.min(1,a[i]/top)*(H-6);x.lineTo(i*W/256,y);x.lineTo((i+1)*W/256,y)}x.lineTo(W,H);x.fill()};
   line(h[3],'#6b6f73','source-over');line(h[0],'#b8322c','screen');line(h[1],'#2f9a45','screen');line(h[2],'#2f62c8','screen');
 }
-let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(grid)for(const f of seen)tint(f);else draw()})};
+let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(grid){for(const f of seen)if(wantS(f))slow.add(f);else{slow.delete(f);tint(f)}pace()}else draw()})};
+/* ตารางที่เปิด Glow ทยอยแต่งทีละช่องจนครบ เลื่อนตัวเลื่อนแล้วหน้าจอไม่ค้าง */
+const slow=new Set();let paceT=0;
+function pace(){if(paceT||!slow.size)return;paceT=setTimeout(()=>{paceT=0;const t0=performance.now();for(const f of slow){slow.delete(f);if(seen.has(f))tint(f);if(performance.now()-t0>25)break}pace()})}
 function set(c){const t=target();if(t)for(const f of t)f.o={...eff(f),...c};else Object.assign(G,c);keep();ui();redraw()}
+const upd=fn=>{const t=target();if(t)for(const f of t)f.o=fn(eff(f));else Object.assign(G,fn(G));keep();ui();redraw()};
+const shared=o=>Object.fromEntries(SH.map(k=>[k,o[k]]));
+const flip=(o,on)=>{if(!!o.d===on)return{...o};const n={...o,...(o.z||(on?SOFT_SH:{a:true,p:false,v:100,id:null,e:0,c:0,h:0,s:0,t:0})),d:on,z:shared(o)};if(!byName(n.id)||(!on&&n.id===SOFT))n.id=P[0]?.name||null;return n};
+/* ค่า Glow/Clarity/Dehaze ในไฟล์ .xmp → ตัวเลื่อน · โหมดเปิดอยู่: เปลี่ยนเฉพาะค่าที่ไฟล์มี · โหมดปิดอยู่: เปิดโหมดด้วยค่าจากไฟล์ล้วน แสงเดิมไม่เปลี่ยน */
+const fromX=(o,l)=>o.d?{...o,...l.x,id:l.name,p:true}:{...o,...PLAIN,...l.x,d:true,z:{...shared(o),id:l.name,p:true},id:l.name,p:true};
+const XN={cl:'Clarity',dh:'Dehaze',ga:'Glow'},xText=l=>Object.keys(XN).filter(k=>l.x[k]).map(k=>XN[k]+' '+l.x[k]).join(' · ');
+$('xs').onchange=()=>{const on=$('xs').checked;upd(o=>flip(o,on))};$('sr').onclick=()=>upd(o=>({...o,...SOFT_SH,...SOFT_X}));$('sz').onclick=()=>set({ga:0});$('s_gy').onchange=()=>set({gy:$('s_gy').value});$('xu').onclick=()=>{const l=byName((target()?eff(target()[0]):G).id);if(l?.x)upd(o=>fromX(o,l))};
 $('xa').onchange=()=>set({a:$('xa').checked});$('xp').onchange=()=>set({p:$('xp').checked});$('xv').oninput=()=>set({v:+$('xv').value});
 /* ตัวเลื่อนปรับแสงเอง ดับเบิลคลิกที่ตัวเลื่อนเพื่อคืนเป็น 0 */
 const BAS=[['e','แสง',-2,2,.05],['c','คอนทราสต์',-100,100,5],['h','ไฮไลต์',-100,100,5],['s','ชาโดว์',-100,100,5],['t','โทนสี (ฟ้า ↔ เหลือง)',-100,100,5]],num=(k,v)=>(v>0?'+':'')+(k==='e'?(+v).toFixed(2):+v);
 for(const[k,n,lo,hi,st]of BAS){const l=document.createElement('label'),r=document.createElement('span'),o=document.createElement('output'),i=document.createElement('input');r.className='row';r.append(n,o);Object.assign(i,{type:'range',min:lo,max:hi,step:st,id:'b_'+k});o.id='o_'+k;l.append(r,i);$('bas').append(l);
   i.oninput=()=>set({[k]:+i.value});i.ondblclick=()=>set({[k]:0})}
+/* ตัวเลื่อนของโหมด Soft Dreamy ดับเบิลคลิกคืนค่าแนะนำ */
+const SL=[['g_gl','ga','Amount ความแรง',0,100],['g_gl','gr','Range ช่วงแสงที่ฟุ้ง',0,100],['g_gl','gs','Spread ระยะกระจาย',0,100],['g_gl','gw','Warmth ความอุ่น',-100,100],['g_dt','cl','Clarity',-100,100],['g_dt','dh','Dehaze',-100,100],['g_cu','cs','ส่วนมืด',-30,30],['g_cu','cm','โทนกลาง',-26,26],['g_cu','ch','ส่วนสว่าง',-30,30],['g_ba','wh','Whites',-100,100],['g_ba','bl','Blacks',-100,100],['g_ba','ti','Tint (เขียว ↔ ชมพู)',-100,100],['g_ba','vb','Vibrance',-100,100],['g_ba','sa','Saturation',-100,100]];
+for(const[g,k,n,lo,hi]of SL){const l=document.createElement('label'),r=document.createElement('span'),o=document.createElement('output'),i=document.createElement('input');r.className='row';r.append(n,o);Object.assign(i,{type:'range',min:lo,max:hi,step:1,id:'s_'+k});o.id='q_'+k;l.append(r,i);$(g).append(l);i.oninput=()=>set({[k]:+i.value});i.ondblclick=()=>set({[k]:SOFT_X[k]})}
+function curveView(o){const c=$('cvs'),x=c.getContext('2d'),W=c.width,H=c.height,f=softCurve(o)||(v=>v);x.clearRect(0,0,W,H);x.strokeStyle='#3c4044';x.lineWidth=2;for(const t of[.25,.5,.75]){x.beginPath();x.moveTo(W*t,0);x.lineTo(W*t,H);x.moveTo(0,H*t);x.lineTo(W,H*t);x.stroke()}x.strokeStyle='#f2b632';x.lineWidth=4;x.beginPath();for(let i=0;i<=W;i+=4)x.lineTo(i,H-f(i/W)*H);x.stroke()}
 $('b0').onclick=()=>set({e:0,c:0,h:0,s:0,t:0});
-$('ps').onchange=()=>{const n=$('ps').value;if(!target())savePreset(byName(n));set({id:n,p:true});$('ps').blur()};
+$('ps').onchange=()=>{const n=$('ps').value;if(!target()&&n!==SOFT)savePreset(byName(n));set({id:n,p:true});$('ps').blur()};
 $('xm').onclick=()=>{$('man').hidden=!$('man').hidden;ui()};
 $('xf').onchange=async e=>{
   const fs=[...e.target.files],bad=[];e.target.value='';let l=null;
-  for(const f of fs)try{const q=await readPreset(f);if(!putP(q)){bad.push(`${f.name}: ครบ ${MAX} ตัวแล้ว`);continue}l=byName(q.name)}catch(x){bad.push(`${f.name}: ${x.message}`)}
-  if(l){if(!keepP())bad.push('ที่เก็บในเบราว์เซอร์เต็ม พรีเซตจะหายเมื่อปิดหน้านี้');if(!target())savePreset(l);set({id:l.name,p:true})}
-  $('msg').textContent=bad.length?'พรีเซตมีปัญหา '+bad.join(' · '):l?`เพิ่มพรีเซตแล้ว ตอนนี้มี ${P.length}/${MAX} ตัว`:'';
+  for(const f of fs)try{const q=await readPreset(f,true);if(!putP(q)){bad.push(`${f.name}: ครบ ${MAX} ตัวแล้ว`);continue}l=byName(q.name)}catch(x){bad.push(`${f.name}: ${x.message}`)}
+  if(l){if(!keepP())bad.push('ที่เก็บในเบราว์เซอร์เต็ม พรีเซตจะหายเมื่อปิดหน้านี้');if(!target())savePreset(l);l.x?upd(o=>fromX(o,l)):set({id:l.name,p:true})}
+  $('msg').textContent=bad.length?'พรีเซตมีปัญหา '+bad.join(' · '):l?`เพิ่มพรีเซตแล้ว ตอนนี้มี ${P.length}/${MAX} ตัว`+(l.x?` · ตั้ง ${xText(l)} ตามไฟล์ให้แล้ว (สูตรจำลอง ไม่ใช่ Adobe 1:1)`:''):'';
 };
 function dropP(n){
   const use=list.filter(f=>f.o?.id===n&&f.o.p).length;if(!confirm(`เอา "${n}" ออก?`+(use?` มี ${use} รูปที่ตั้งใช้ตัวนี้อยู่ จะเปลี่ยนไปใช้ตัวแรกแทน`:'')))return;
@@ -145,20 +174,26 @@ function manage(){
   const a=document.createElement('button');a.id='xb';a.disabled=P.length>=MAX;a.textContent=a.disabled?'ครบ 5 ตัวแล้ว เอาออกก่อนถึงจะเพิ่มได้':'+ เพิ่มพรีเซต (.xmp หรือ .cube)';a.onclick=()=>$('xf').click();b.append(a);
 }
 /* ชุดที่เก็บบนเว็บ เปิดเครื่องไหนก็มีให้ */
-const PV='34';   // เพิ่มเลขเมื่อแก้ตัวอ่าน .xmp ใน color.js พรีเซตบนเว็บจะคำนวณใหม่ให้เอง
+const PV='35';   // เพิ่มเลขเมื่อแก้ตัวอ่าน .xmp ใน color.js พรีเซตบนเว็บจะคำนวณใหม่ให้เอง
 async function webP(){
   let old=true;try{old=localStorage.getItem('presets_v')!==PV}catch{}
   try{const L=await(await fetch('../presets/list.json',{cache:'no-cache'})).json();let n=0;
-    for(const q of L){const own=byName(q.name);if(gone.includes(q.name)||(own&&!old)||(!own&&P.length>=MAX))continue;const z=await fetch('../presets/'+encodeURIComponent(q.file));if(!z.ok)continue;const l=await readPreset(new File([await z.blob()],q.file));l.name=q.name;if(own){P[P.indexOf(own)]=l;if(loadPreset()?.name===l.name)savePreset(l);n++;continue}if(P.some(p=>p.n===l.n&&p.d.every((v,i)=>Math.abs(v-l.d[i])<.001)))continue;if(putP(l))n++}   // ตัวเดียวกันแต่คนละชื่อ ไม่เพิ่มซ้ำ
+    for(const q of L){const own=byName(q.name);if(gone.includes(q.name)||(own&&!old)||(!own&&P.length>=MAX))continue;const z=await fetch('../presets/'+encodeURIComponent(q.file));if(!z.ok)continue;const l=await readPreset(new File([await z.blob()],q.file),true);l.name=q.name;if(own){P[P.indexOf(own)]=l;if(loadPreset()?.name===l.name)savePreset(l);n++;continue}if(P.some(p=>p.n===l.n&&p.d.every((v,i)=>Math.abs(v-l.d[i])<.001)))continue;if(putP(l))n++}   // ตัวเดียวกันแต่คนละชื่อ ไม่เพิ่มซ้ำ
     try{localStorage.setItem('presets_v',PV)}catch{}
     if(n){keepP();if(!byName(G.id))G.id=P[0].name;ui();redraw()}
   }catch(e){console.warn('โหลดพรีเซตจากเว็บไม่ได้',e)}
 }
 $('back').onclick=()=>{for(const f of target()||list)f.o=null;solo=false;keep();ui();redraw()};
 $('s0').onclick=()=>{solo=false;ui()};$('s1').onclick=()=>{solo=true;ui()};
+/* งานแต่งของรูป f สำหรับจอ · px = พิกเซลทั้งเฟรมก่อนแต่ง ขั้นตอนเดียวกับไฟล์จริงใน work.js */
+const small=new WeakMap();
+function smallOf(px){let s=small.get(px);if(!s){const c=new OffscreenCanvas(px.width,px.height);c.getContext('2d',{willReadFrequently:true}).putImageData(px,0,0);small.set(px,s=softSmall(c))}return s}
+function job(f,A,px){const k=wantK(f),J={A:wantA(f)?A:null,B:basicLut(eff(f)),P:k?lutOf(f):null,k,S:softOf(eff(f))};if(J.S)J.M=softMaps(smallOf(px),J);return J}
+let tone=null;         // รูปหลังลงสีก่อน Glow เลื่อนเฉพาะ Glow/Clarity/Dehaze จึงไม่ต้องลงสีใหม่
+function toned(o,J){const y=[src,J.A,J.B,J.P,J.k];if(!tone||y.some((v,i)=>v!==tone.y[i])){const d=new Uint8ClampedArray(o.data);develop(d,o.width,o.height,0,{...J,S:null});tone={y,d}}return tone.d}
 function draw(before){
-  if(!src||grid)return;const f=list[cur],c=$('cv'),o=new ImageData(new Uint8ClampedArray(src.data),src.width,src.height),a=wantA(f),k=wantK(f),b=basicLut(eff(f));
-  if(!before&&(a||k||b)){applyColor(o.data,a?at:null,k?lutOf(f):null,k,b);if(k)applyFx(o.data,o.width,o.height,0,lutOf(f).fx,k)}
+  if(!src||grid)return;const f=list[cur],c=$('cv'),o=new ImageData(new Uint8ClampedArray(src.data),src.width,src.height),J=job(f,at,src);
+  if(!before){if(J.S){o.data.set(toned(o,J));soften(o.data,o.width,o.height,0,J)}else develop(o.data,o.width,o.height,0,J)}
   if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}c.getContext('2d').putImageData(o,0,0);hist(o.data);
 }
 /* ---------- ตาราง: โหลดเฉพาะรูปที่เลื่อนมาถึง เปิดโฟลเดอร์ใหญ่จึงไม่ต้องรอ ---------- */
@@ -177,8 +212,8 @@ async function pump(){
   }
 }
 function tint(f){
-  if(!f.px||!f.el)return;const o=new ImageData(new Uint8ClampedArray(f.px.data),f.px.width,f.px.height),a=wantA(f),k=wantK(f),b=basicLut(eff(f)),c=f.el.firstChild;
-  if(a||k||b)applyColor(o.data,a?f.at:null,k?lutOf(f):null,k,b);if(k)applyFx(o.data,o.width,o.height,0,lutOf(f).fx,k);if(c.width!==o.width||c.height!==o.height){c.width=o.width;c.height=o.height}c.getContext('2d').putImageData(o,0,0);if(f===active())hist(o.data);
+  if(!f.px||!f.el)return;const o=new ImageData(new Uint8ClampedArray(f.px.data),f.px.width,f.px.height),c=f.el.firstChild;
+  develop(o.data,o.width,o.height,0,job(f,f.at,f.px));if(c.width!==o.width||c.height!==o.height){c.width=o.width;c.height=o.height}c.getContext('2d').putImageData(o,0,0);if(f===active())hist(o.data);
 }
 function build(){
   io.disconnect();seen.clear();wait=[];$('grid').textContent='';$('grid').scrollTop=0;
@@ -214,7 +249,7 @@ $('grid').onpointerup=$('grid').onpointercancel=()=>{if(band?.box){cancelAnimati
 $('grid').addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation()}},true);
 $('sall').onclick=()=>{for(const f of list)f.sel=true;ui()};$('snone').onclick=()=>{for(const f of list)f.sel=false;ui()};
 function big(i){grid=false;show(i)}
-function toGrid(){grid=true;src=null;ui();list[cur]?.el?.scrollIntoView({block:'nearest'});redraw()}
+function toGrid(){grid=true;src=tone=null;ui();list[cur]?.el?.scrollIntoView({block:'nearest'});redraw()}
 $('vg').onclick=toGrid;$('v1').onclick=()=>{if(grid)big(list.findIndex(f=>f.sel)>=0?list.findIndex(f=>f.sel):cur)};
 const wide=()=>$('grid').style.setProperty('--w',$('gw').value+'px');try{const v=localStorage.getItem('edit_w');if(v)$('gw').value=v}catch{}wide();
 $('gw').oninput=()=>{wide();try{localStorage.setItem('edit_w',$('gw').value)}catch{}};
@@ -223,16 +258,18 @@ function ui(){
   $('grid').hidden=!grid||!n;$('hist').hidden=!n;$('pic').hidden=grid&&!!n;$('views').hidden=!n;$('vg').setAttribute('aria-pressed',grid);$('v1').setAttribute('aria-pressed',!grid);
   $('wl').hidden=$('selb').hidden=!grid||!n;$('nav').hidden=$('scope').hidden=$('before').hidden=grid;$('s0').setAttribute('aria-pressed',!solo);$('s1').setAttribute('aria-pressed',solo);
   $('who').textContent=!t?'ใช้กับทุกรูป':grid?`ใช้กับ ${m} รูปที่เลือก`:'ใช้เฉพาะรูปนี้';
-  $('xa').checked=e[0].a;$('xa').indeterminate=!same('a');$('xp').checked=!!P.length&&e[0].p;$('xp').indeterminate=!!P.length&&!same('p');$('xv').value=e[0].v;$('xo').textContent=same('v')?e[0].v+'%':'หลายค่า';
-  for(const[k]of BAS){const v=+e[0][k]||0;$('b_'+k).value=v;$('o_'+k).textContent=e.every(x=>(+x[k]||0)===v)?num(k,v):'หลายค่า'}$('b0').hidden=!e.some(hasBasic);
-  const have=P.length>0,one=same('id'),L=one?byName(e[0].id):null,q=P.map(l=>l.name).join('\n')+one;
-  if($('ps').key!==q){$('ps').key=q;$('ps').replaceChildren(...(one?[]:[new Option('หลายตัว','')]),...P.map(l=>new Option(l.name,l.name)))}$('ps').value=one?e[0].id||'':'';if(!one)$('ps').options[0].disabled=true;
-  $('ps').hidden=!have;$('xp').disabled=!have;$('xn').textContent=have?L?.note||'':'ยังไม่มีพรีเซต เพิ่มได้ไม่เกิน 5 ตัว';$('xn').hidden=!$('xn').textContent;$('xvl').hidden=!have||!e.some(x=>x.p);manage();
+  $('xa').checked=e[0].a;$('xa').indeterminate=!same('a');$('xv').value=e[0].v;$('xo').textContent=same('v')?e[0].v+'%':'หลายค่า';
+  for(const[k]of BAS){const v=+e[0][k]||0;$('b_'+k).step=k==='e'?.05:e.some(x=>x.d)?1:5;$('b_'+k).value=v;$('o_'+k).textContent=e.every(x=>(+x[k]||0)===v)?num(k,v):'หลายค่า'}$('b0').hidden=!e.some(hasBasic);
+  const sf=e.some(x=>x.d),names=[...(sf||e.some(x=>x.id===SOFT)?[SOFT]:[]),...P.map(l=>l.name).filter(n=>n!==SOFT)],have=names.length>0,one=same('id'),L=one?byName(e[0].id):null,q=names.join('\n')+one;
+  $('xs').checked=!!e[0].d;$('xs').indeterminate=!e.every(x=>!!x.d===!!e[0].d);$('soft').hidden=!sf;for(const[,k]of SL){$('s_'+k).value=e[0][k];$('q_'+k).textContent=same(k)?(/^g[ars]$/.test(k)?e[0][k]:num(k,+e[0][k])):'หลายค่า'}$('s_gy').value=same('gy')?e[0].gy:'';curveView(e[0]);
+  $('xp').checked=have&&e[0].p;$('xp').indeterminate=have&&!same('p');$('xu').hidden=!L?.x;if(L?.x)$('xu').textContent=`ใช้ ${xText(L)} จากพรีเซตนี้`;
+  if($('ps').key!==q){$('ps').key=q;$('ps').replaceChildren(...(one?[]:[new Option('หลายตัว','')]),...names.map(n=>new Option(n,n)))}$('ps').value=one?e[0].id||'':'';if(!one)$('ps').options[0].disabled=true;
+  $('ps').hidden=!have;$('xp').disabled=!have;$('xn').textContent=have?(sf&&L?.nx)||L?.note||'':'ยังไม่มีพรีเซต เพิ่มได้ไม่เกิน 5 ตัว';$('xn').hidden=!$('xn').textContent;$('xvl').hidden=!have||!e.some(x=>x.p);manage();
   $('back').hidden=!(t||list).some(f=>f.o);$('back').textContent=t?'กลับไปใช้ค่าเดียวกับทุกรูป':`ล้างค่าที่ตั้งเอง ${own} รูป`;$('nn').textContent=!t&&own?`มี ${own} รูปที่ตั้งค่าเอง ไม่เปลี่ยนตามค่านี้`:'';$('fx').disabled=busy;
   for(const q of list)if(q.el){q.el.classList.toggle('sel',!!q.sel);q.el.classList.toggle('own',!!q.o);q.el.setAttribute('aria-checked',!!q.sel)}
   $('cnt').hidden=!f;if(f)$('cnt').innerHTML=grid?`ทั้งหมด ${n} รูป`+(m?` · เลือก <b>${m}</b>`:''):`ภาพที่ <b>${cur+1}</b> / ${n} · ${Math.round((cur+1)/n*100)}%`;$('nm').textContent=f?f.name:'';
   $('prev').disabled=cur<=0;$('next').disabled=cur>=n-1;$('before').disabled=!src;
-  const work=q=>wantA(q)||wantK(q)||wantB(q),only=grid?picked():f?[f]:[];
+  const work=q=>wantA(q)||wantK(q)||wantB(q)||wantS(q),only=grid?picked():f?[f]:[];
   $('go').disabled=busy||!list.some(work);$('go').textContent=n?`บันทึกทุกรูป ${n} รูป`:'บันทึกทุกรูป';$('only').hidden=!n;$('only').disabled=busy||!only.some(work);$('only').textContent=grid?`บันทึกเฉพาะที่เลือก ${m} รูป`:'ทำเฉพาะรูปนี้';$('open').disabled=busy;
 }
 async function show(i){
@@ -248,7 +285,7 @@ async function openDir(h){
   const my=++run,l=[];root=h;$('info').textContent='กำลังอ่านรายชื่อ…';
   try{await walk(h,l)}catch(e){$('info').textContent='อ่านโฟลเดอร์ไม่ได้: '+e.message;return}
   if(my!==run)return;let sv={};try{sv=JSON.parse(localStorage.getItem('edit:'+h.name)||'{}')}catch{}
-  for(const f of l){const o=sv[f.path];f.o=!o?null:'a'in o?{...G,...o}:{...G,a:G.a&&!o.na,p:G.p&&!o.np};if(f.o&&!byName(f.o.id))f.o.id=G.id}
+  for(const f of l){const o=sv[f.path];f.o=!o?null:'a'in o?{...G,d:false,z:null,...o}:{...G,a:G.a&&!o.na,p:G.p&&!o.np};if(f.o&&!byName(f.o.id))f.o.id=G.id}
   list=l.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true}));cur=0;src=null;$('cv').hidden=true;$('empty').hidden=false;
   $('info').textContent=list.length?`"${h.name}" ${list.length} รูป`:`"${h.name}" ไม่มีรูป JPG, PNG หรือ WebP`;grid=true;solo=false;last=-1;build();ui();
 }
@@ -266,17 +303,17 @@ async function start(todo){
   let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
   const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`${OUT} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}`;
   let ok=0,asis=0,next=0;const bad=[],used=new Map(),t0=performance.now();
-  const jobs=todo.map(f=>{const a=wantA(f),k=wantK(f),b=wantB(f)?Object.fromEntries(BK.map(q=>[q,+eff(f)[q]||0])):null,s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);return{f,a,k,b,l:k?lutOf(f):null,out:s+(n>1?`_ซ้ำ${n}`:'')+(a||k||b?'.jpg':f.name.slice(s.length))}});
+  const jobs=todo.map(f=>{const a=wantA(f),k=wantK(f),b=basicOf(eff(f)),sd=softOf(eff(f)),s=f.name.replace(/\.[^.]+$/,''),n=(used.get(s.toLowerCase())||0)+1;used.set(s.toLowerCase(),n);return{f,a,k,b,sd,l:k?lutOf(f):null,out:s+(n>1?`_ซ้ำ${n}`:'')+(a||k||b||sd?'.jpg':f.name.slice(s.length))}});
   try{
     const out=await root.getDirectoryHandle(name,{create:true});
     await Promise.all(Array.from({length:Math.min(jobs.length,Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)))},async()=>{
-      const w=new Worker('../color/work.js?v=42');let cur=null;
+      const w=new Worker('../color/work.js?v=43');let cur=null;
       while(next<jobs.length&&!halt){
-        const i=next++,{f,a,k,b:bs,l,out:nm}=jobs[i];if(l&&l!==cur)w.postMessage({lut:cur=l});
+        const i=next++,{f,a,k,b:bs,sd,l,out:nm}=jobs[i];if(l&&l!==cur)w.postMessage({lut:cur=l});
         try{
           const file=await f.h.getFile();let b=file;                      // ยกเว้นทั้งสองอย่าง: ก๊อปต้นฉบับไปให้ครบชุด
-          if(a||k||bs){const q=await new Promise((y,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):y(e.data.blob);w.onerror=()=>no(Error('แต่งไม่ได้'));w.postMessage({id:i,file,auto:a,k,b:bs,t:null})}),seg=exifSeg(await file.slice(0,262144).arrayBuffer());b=seg?new Blob([q.slice(0,2),seg,q.slice(2)],{type:'image/jpeg'}):q}
-          const o=await(await out.getFileHandle(nm,{create:true})).createWritable();await o.write(b);await o.close();ok++;if(!a&&!k&&!bs)asis++;
+          if(a||k||bs||sd){const q=await new Promise((y,no)=>{w.onmessage=e=>e.data.err?no(Error(e.data.err)):y(e.data.blob);w.onerror=()=>no(Error('แต่งไม่ได้'));w.postMessage({id:i,file,auto:a,k,b:bs,s:sd,t:null})}),seg=exifSeg(await file.slice(0,262144).arrayBuffer());b=seg?new Blob([q.slice(0,2),seg,q.slice(2)],{type:'image/jpeg'}):q}
+          const o=await(await out.getFileHandle(nm,{create:true})).createWritable();await o.write(b);await o.close();ok++;if(!a&&!k&&!bs&&!sd)asis++;
         }catch(e){console.error(e);bad.push(`${f.name}: ${say(e)}`);if(e.name==='QuotaExceededError')halt=true}
         const n=ok+bad.length;$('prog').value=n/jobs.length;$('msg').textContent=`${n}/${jobs.length} เหลือราว ${Math.max(1,Math.ceil((performance.now()-t0)/n*(jobs.length-n)/60000))} นาที`;
       }w.terminate();
