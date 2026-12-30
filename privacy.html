@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>นโยบายความเป็นส่วนตัว — ส่วนขยาย JCheck</title>
+<style>body{font-family:"Sarabun","Leelawadee UI",Tahoma,sans-serif;max-width:760px;margin:40px auto;padding:0 18px;color:#1a2b24;line-height:1.7}h1{color:#1e4d3b}h2{color:#2f6b4f;margin-top:28px}small{color:#667}</style>
+</head><body>
+<h1>นโยบายความเป็นส่วนตัว — ส่วนขยาย “JCheck ช่วยกรอก”</h1>
+<small>ปรับปรุงล่าสุด: 30 ธันวาคม 2569 (2026)</small>
+
+<p>ส่วนขยาย (extension) นี้จัดทำโดยโรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งมะพร้าว อำเภอกระบุรี จังหวัดระนอง เพื่อช่วยเจ้าหน้าที่กรอกข้อมูลซ้ำ ๆ ลงในฟอร์มของเว็บราชการด้านสาธารณสุข</p>
+
+<h2>ข้อมูลที่ใช้</h2>
+<p>เมื่อเจ้าหน้าที่สั่งงานจากระบบ JCheck ส่วนขยายจะรับรายการข้อมูลที่จำเป็นต่อการกรอกฟอร์ม ได้แก่ ชื่อ–นามสกุล เลขบัตรประชาชน วัน–เดือน–ปีเกิด และเบอร์โทรศัพท์ เพื่อนำไปเติมลงในช่องของเว็บปลายทาง (เช่น Doctor Assist และ Health ID ของกระทรวงสาธารณสุข) แทนการพิมพ์ด้วยมือ</p>
+
+<h2>การเก็บและการส่งข้อมูล</h2>
+<ul>
+<li>ข้อมูลถูกเก็บไว้ชั่วคราวในหน่วยความจำของเบราว์เซอร์ (session storage) บนเครื่องของเจ้าหน้าที่เท่านั้น</li>
+<li><strong>ไม่มีการส่งข้อมูลออกไปยังเซิร์ฟเวอร์หรือบุคคลภายนอกใด ๆ</strong> ส่วนขยายไม่มีเซิร์ฟเวอร์ของตัวเอง</li>
+<li>ข้อมูลจะถูกล้างเมื่อปิดเบราว์เซอร์ หรือเมื่อกดปุ่ม “ปิดและล้างรายชื่อ”</li>
+<li>ไม่มีการขาย แลกเปลี่ยน หรือใช้ข้อมูลเพื่อการโฆษณา</li>
+</ul>
+
+<h2>สิทธิ์ที่ขอ</h2>
+<p>ส่วนขยายทำงานเฉพาะบนหน้าเว็บที่ระบุไว้ (localhost ของ JCheck, doctor-assist.moph.go.th และ moph.id.th) เพื่ออ่านและเติมข้อมูลในฟอร์มของหน้านั้น ไม่ยุ่งกับเว็บอื่น</p>
+
+<h2>ผู้ใช้และความรับผิดชอบ</h2>
+<p>ใช้เฉพาะเจ้าหน้าที่ผู้ได้รับมอบหมาย และต้องปฏิบัติตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล (PDPA) และระเบียบของหน่วยงาน ข้อมูลผู้รับบริการต้องใช้เท่าที่จำเป็นต่องานเท่านั้น</p>
+
+<h2>ติดต่อ</h2>
+<p>โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งมะพร้าว ต.จ.ป.ร. อ.กระบุรี จ.ระนอง</p>
+
+<hr>
+<p><small>English summary: This browser extension, made by Thung Maphrao Health-Promoting Hospital (Ranong, Thailand), fills repetitive Thai government health forms. It receives name, national ID, date of birth and phone number from the local JCheck system and fills them into the target pages (Doctor Assist, Health ID). Data is kept only in the browser’s session storage on the staff computer, is never sent to any external server, and is cleared when the browser closes. No data is sold or used for advertising.</small></p>
+</body></html>
